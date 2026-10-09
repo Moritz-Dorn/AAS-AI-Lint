@@ -1,0 +1,27 @@
+{
+    "submodels": [
+        {
+            "modelType": "Submodel",
+            "id": "https://example.org/some_submodel",
+            "submodelElements": [
+                {
+                    "idShort": "some_id_short",
+                    "displayName": [
+                        {
+                            "language": "en",
+                            "text": "Mechanical power"
+                        }
+                    ],
+                    "description": [
+                        {
+                            "language": "en",
+                            "text": "Mechanical output power"
+                        }
+                    ],
+                    "modelType": "Property",
+                    "valueType": "xs:double"
+                }
+            ]
+        }
+    ]
+}

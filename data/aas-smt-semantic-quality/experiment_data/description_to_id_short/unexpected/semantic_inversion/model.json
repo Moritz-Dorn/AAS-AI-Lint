@@ -1,0 +1,21 @@
+{
+    "submodels": [
+        {
+            "modelType": "Submodel",
+            "id": "https://example.org/some_submodel",
+            "submodelElements": [
+                {
+                    "idShort": "maximum_voltage",
+                    "description": [
+                        {
+                            "language": "en",
+                            "text": "Permitted voltage"
+                        }
+                    ],
+                    "modelType": "Property",
+                    "valueType": "xs:double"
+                }
+            ]
+        }
+    ]
+}

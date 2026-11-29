@@ -1,59 +1,54 @@
 {
     "$schema": "../schemas/question.schema.json",
-    "id": "",
-    "title": "",
-    "Candidate": "SubmodelElement",
-    "Activation": " ( #1 + #two + #hehe ) / 3 > 0.5",
-    "questions": [ 
-        { 
+    "id": "my-topic.short-name-of-the-modeling-error",
+    "title": "One sentence describing the modeling error this question detects",
+    "Candidate": "SubmodelElementCollection",
+    "Activation": "(2 * #1 + #2.plural + #3.1) / 4",
+    "questions": [
+        {
             "id": "1",
-            "name": "",
-            "view":"",
+            "name": "yes/no subquestion (noul)",
+            "view": "id-description",
             "question": {
-                "erstefrage": {
+                "is_something": {
                     "type": "noul",
-                    "instructions": {
-                        "description": "Does the text believe its statement to be true?"
-                    },
-                    "criteria": { 
-                        "true": "the text does not leave any doubts",
-                        "false": "the text leaves that open"
-                    
+                    "instructions": "Ask about the fields the view provides, e.g. element.idShort and element.description.",
+                    "criteria": {
+                        "true": "What counts as yes.",
+                        "false": "What counts as no."
                     }
                 }
             }
         },
         {
-            "id": "two",
-            "name": "some string",
-            "view": "",
+            "id": "2",
+            "name": "pick one label (choice)",
+            "view": "id-description",
             "question": {
-            " zweitefrage": {
-                "type": "choice",
-                "instructions": "you can insert any json here",
-                "criteria": {
-                    "Auswahl_1" : "hier kann arbitratrer json content stehen",
-                    "Auswahl_2" : "this may be any arbitrary content",
-                    "Auswahl_3" : "und so weiter und so fort"
+                "grammatical_number": {
+                    "type": "choice",
+                    "instructions": "Is element.idShort singular or plural?",
+                    "criteria": {
+                        "singular": "Names exactly one thing.",
+                        "plural": "Names several things."
                     }
-                } 
+                }
             }
         },
         {
-            "id": "hehe",
-            "name": "some string",
-            "view": "",
+            "id": "3",
+            "name": "rate on an ordered scale (score)",
+            "view": "id-description",
             "question": {
-                "noch-ne-frage": {
+                "description_quality": {
                     "type": "score",
-                    "instructions": "any json",
+                    "instructions": "How well does element.description explain the element?",
                     "criteria": [
-                        "has ",
-                        "to",
-                        "be ",
-                        {"an ordered":"list"},
-                        ["of"," json", "objects"]
+                        "Level 0: missing or meaningless.",
+                        "Level 1: partly explains it.",
+                        "Level 2: explains it fully."
                     ]
+                }
             }
         }
     ]

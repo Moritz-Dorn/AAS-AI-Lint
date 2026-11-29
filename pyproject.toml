@@ -12,6 +12,7 @@ license = "EUPL-1.2"
 dependencies = [
   "typesafe-sdk",
   "aas-core3.1",
+  "jsonschema>=4",
 ]
 
 [project.scripts]

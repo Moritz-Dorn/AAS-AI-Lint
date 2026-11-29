@@ -12,7 +12,7 @@
             "question": {
                 "childrenarealternatives": {
                     "type": "noul",
-                    "instructions": "The collection path has the name collection.idShort, the description collection.description and the as children: children. Are the children mutually exclusive alternatives, i.e. is it intended that exactly only one of them is filled in an instance?",
+                    "instructions": "The collection has the name element.idShort, the description element.description and the children listed in children. Are the children mutually exclusive alternatives, i.e. is it intended that exactly only one of them is filled in an instance?",
                     "criteria": {
                         "true": "The children are alternatives because the description speaks of a singular content or hints that exactly one of them is expected to be filled in an instance.",
                         "false": "The children can coexist, because description speaks of multiple contents and does allow that several or all of them may be filled in an instance."

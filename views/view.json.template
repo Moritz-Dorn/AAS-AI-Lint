@@ -1,0 +1,27 @@
+{
+  "$schema": "../schemas/view.schema.json",
+  "id": "my-view",
+  "title": "What the decider sees",
+  "elementtype": ["SubmodelElementCollection"],
+  "Filetype": "json",
+  "pattern": {
+    "element": {
+      "path": "$.path",
+      "idShort": "$.idShort",
+      "description": "$.description",
+      "cardinality": "$.cardinality"
+    },
+    "children": {
+      "$each": "$.children",
+      "map": {
+        "idShort": "$.idShort",
+        "modelType": "$.modelType"
+      }
+    },
+    "context": {
+      "submodel": "$submodel.idShort",
+      "parent": "$parent.idShort",
+      "note": "plain text is copied as is"
+    }
+  }
+}

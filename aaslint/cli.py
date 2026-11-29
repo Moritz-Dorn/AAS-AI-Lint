@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import json
 import re
 import sys
@@ -13,20 +14,7 @@ from typing import Any
 from .activation import Activation, ActivationError, compile_activation
 from .decider import Answer, Decider, DeciderUnavailable, create_decider
 from .model import AasModel, ElementNode
-from .views import View, ViewError, build_view, load_view
-
-
-_ABSTRACT = {
-    "SubmodelElement": None,
-    "DataElement": {
-        "Property",
-        "MultiLanguageProperty",
-        "Range",
-        "Blob",
-        "File",
-        "ReferenceElement",
-    },
-}
+from .views import View, ViewError, build_view, load_view, type_matches
 
 
 @dataclass(frozen=True)
@@ -80,20 +68,6 @@ def _safe_segment(value: str) -> str:
     return safe or "element"
 
 
-def _type_matches(model_type: str, allowed: tuple[str, ...]) -> bool:
-    for a in allowed:
-        if a == model_type:
-            return True
-        if a == "SubmodelElement" and model_type not in (
-            "Submodel",
-            "AssetAdministrationShell",
-        ):
-            return True
-        if a in _ABSTRACT and _ABSTRACT[a] and model_type in _ABSTRACT[a]:
-            return True
-    return False
-
-
 def _iter_nodes(node: ElementNode):
     yield node
     for child in node.children:
@@ -143,13 +117,14 @@ def _load_questions(questions_dir: Path) -> tuple[list[dict[str, Any]], list[str
 
 def _select_candidates(model: AasModel, candidate_type: str) -> list[ElementNode]:
     nodes = _all_nodes(model)
-    return [n for n in nodes if _type_matches(n.model_type, (candidate_type,))]
+    return [n for n in nodes if type_matches(n.model_type, (candidate_type,))]
 
 
 def _generate(
     model: AasModel,
     questions: list[dict[str, Any]],
     views: dict[str, View],
+    candidate_patterns: list[str] | None = None,
 ) -> tuple[list[ElementRun], list[QuestionRun], list[str]]:
     warnings: list[str] = []
     question_runs: list[QuestionRun] = []
@@ -167,6 +142,11 @@ def _generate(
 
         activation = _compile_activation(question_set, warnings)
         candidates = _select_candidates(model, candidate_type)
+        if candidate_patterns:
+            candidates = [
+                c for c in candidates
+                if any(fnmatch.fnmatchcase(c.path, p) for p in candidate_patterns)
+            ]
         for candidate in candidates:
             entry = by_element.setdefault(
                 candidate.path,
@@ -463,8 +443,7 @@ def _print_default_report(
         {
             "element_id": e.element_id,
             "recommendation": (
-                "Review generated context views for this element; final lint scoring "
-                "is not implemented yet."
+                "Review the activation scores in question_runs for this element."
             ),
             "generated_views": len(e.generated_views),
             "view_usages": sum(len(g.used_by) for g in e.generated_views),
@@ -495,6 +474,14 @@ def main(argv: list[str] | None = None) -> int:
         from .rescore import main as rescore_main
 
         return rescore_main(argv[1:])
+    if argv[:1] == ["view"]:
+        from .preview import main as view_main
+
+        return view_main(argv[1:])
+    if argv[:1] == ["check"]:
+        from .check import main as check_main
+
+        return check_main(argv[1:])
 
     parser = argparse.ArgumentParser(
         prog="aaslint",
@@ -531,6 +518,21 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     parser.add_argument(
+        "--question-set",
+        action="append",
+        metavar="ID",
+        help="Only run this question set (repeatable)",
+    )
+    parser.add_argument(
+        "--candidate",
+        action="append",
+        metavar="PATH",
+        help=(
+            "Only examine candidates whose path matches (repeatable, "
+            "wildcards allowed, e.g. '*.TransformationMechanism')"
+        ),
+    )
+    parser.add_argument(
         "--decider-url",
         default=None,
         help=(
@@ -565,7 +567,20 @@ def main(argv: list[str] | None = None) -> int:
     model = AasModel.load(aas_file, lang=args.lang)
     views, view_warnings = _load_views(views_dir)
     questions, question_warnings = _load_questions(questions_dir)
-    element_runs, question_runs, gen_warnings = _generate(model, questions, views)
+    if args.question_set:
+        known = {str(q.get("id")) for q in questions}
+        unknown = [q for q in args.question_set if q not in known]
+        if unknown:
+            print(
+                f"aaslint: unknown question set(s) {', '.join(unknown)} "
+                f"(known: {', '.join(sorted(known))})",
+                file=sys.stderr,
+            )
+            return 2
+        questions = [q for q in questions if str(q.get("id")) in args.question_set]
+    element_runs, question_runs, gen_warnings = _generate(
+        model, questions, views, args.candidate
+    )
     warnings = view_warnings + question_warnings + gen_warnings
 
     decider_info = None

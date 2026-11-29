@@ -2,7 +2,9 @@
   "$schema": "../schemas/view.schema.json",
   "id": "collection-modeling-decision",
   "title": "Collection Modeling Decision",
-  "elementtype": ["SubmodelElementCollection"],
+  "elementtype": [
+    "SubmodelElementCollection"
+  ],
   "Filetype": "json",
   "pattern": {
     "collection": {
@@ -25,6 +27,7 @@
     },
     "context": {
       "submodel": "$submodel.idShort"
-    }
+    },
+    "guideline_note": "IDTA guideline: a choice of valid values should be modeled with SMT/AllowedValue or an IEC 61360 value list, not as a collection of optional elements."
   }
 }

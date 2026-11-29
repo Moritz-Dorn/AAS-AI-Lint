@@ -8,7 +8,7 @@ from aaslint import AasModel, ElementNotFound, ViewError, build_view, load_view
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = (ROOT / "submodel-templates/published/Sizing of Power Drive Trains"
             / "1/0/IDTA 02021-1-0_Template_Sizing of Power Drive Trains.json")
-VIEW = ROOT / "views/testfiew.json"
+VIEW = ROOT / "views/element-view.json"
 
 
 def q(card):

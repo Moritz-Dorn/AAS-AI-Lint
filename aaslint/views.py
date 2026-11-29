@@ -66,7 +66,7 @@ def build_view(model: AasModel, element_id: str, view: View | str | Path) -> dic
     if not isinstance(view, View):
         view = load_view(view)
     node = model.resolve(element_id)
-    if not _type_matches(node.model_type, view.elementtype):
+    if not type_matches(node.model_type, view.elementtype):
         raise ViewError(
             f"view {view.id!r} does not apply to {node.model_type} "
             f"(allowed: {', '.join(view.elementtype)})"
@@ -82,7 +82,8 @@ _ABSTRACT = {
 }
 
 
-def _type_matches(model_type: str, allowed: tuple[str, ...]) -> bool:
+def type_matches(model_type: str, allowed: tuple[str, ...]) -> bool:
+    """True if ``model_type`` is one of ``allowed`` or a subtype of an abstract one."""
     for a in allowed:
         if a == model_type:
             return True
@@ -153,3 +154,57 @@ def _get(obj: Any, name: str) -> Any:
     if isinstance(obj, dict):
         return obj.get(name)
     raise ViewError(f"cannot read {name!r} from {type(obj).__name__}")
+
+
+def pattern_problems(spec: Any, where: str = "pattern") -> list[str]:
+    """Static check of a view pattern: selector syntax and ``$each`` shape.
+
+    Returns human-readable problems with their location, e.g.
+    ``pattern.children.$each: bad selector '$.chil dren' at 6``.
+    """
+    problems: list[str] = []
+    if isinstance(spec, str):
+        if spec.startswith("$") and not spec.startswith("$$"):
+            err = _selector_syntax(spec)
+            if err:
+                problems.append(f"{where}: {err}")
+    elif isinstance(spec, dict):
+        if "$each" in spec:
+            if "map" not in spec:
+                problems.append(f"{where}: '$each' needs a 'map'")
+            extra = set(spec) - {"$each", "map"}
+            if extra:
+                problems.append(
+                    f"{where}: '$each' only allows 'map' next to it, found {sorted(extra)}")
+            each = spec["$each"]
+            if not (isinstance(each, str) and each.startswith("$")):
+                problems.append(f"{where}.$each: must be a selector like '$.children'")
+            else:
+                problems += pattern_problems(each, f"{where}.$each")
+            if "map" in spec:
+                problems += pattern_problems(spec["map"], f"{where}.map")
+        else:
+            for key, value in spec.items():
+                problems += pattern_problems(value, f"{where}.{key}")
+    elif isinstance(spec, list):
+        for i, value in enumerate(spec):
+            problems += pattern_problems(value, f"{where}[{i}]")
+    return problems
+
+
+def _selector_syntax(selector: str) -> str | None:
+    pos = 0
+    if selector == "$" or (selector.startswith("$")
+                           and not re.match(r"\$[A-Za-z_]", selector)):
+        pos = 1
+    stars = 0
+    while pos < len(selector):
+        m = _TOKEN.match(selector, pos)
+        if not m:
+            return f"bad selector {selector!r} at {pos}"
+        if m.group(0) == "[*]":
+            stars += 1
+        pos = m.end()
+    if stars > 1:
+        return f"only one [*] is allowed in {selector!r}"
+    return None

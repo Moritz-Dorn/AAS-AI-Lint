@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/question.schema.json",
+  "title": "question",
+  "description": "A question set for the AAS linter: examines a candidate element type using one or more subquestions (noul/choice/score) and an activation formula.",
+  "type": "object",
+  "required": ["id", "title", "questions"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Path/URI to this schema, for validation in editors."
+    },
+    "id": {
+      "type": "string",
+      "description": "Unique identifier of the question set."
+    },
+    "title": {
+      "type": "string",
+      "description": "Short description of the question set."
+    },
+    "Candidate": {
+      "$ref": "#/$defs/aasElementType",
+      "description": "AAS metamodel element type to which this question set is applied."
+    },
+    "Activation": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Formula combining the answers of ALL subquestions into a score. #<id> is the certainty of a noul (yes; #<id>.false for no), #<id>.<label> the certainty of a choice label (by name), #<id> the expected value of a score and #<id>.<level> the certainty of a score level; p(...) gives the probability instead. Operators: + - * / ( ) < <= > >= == != and or not. Example: \"(#1 + 2 * #3.plural) / 3\"."
+    },
+    "questions": {
+      "type": "array",
+      "description": "The subquestions of this question set.",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/questionEntry" }
+    }
+  },
+  "$defs": {
+    "aasElementType": {
+      "type": "string",
+      "description": "Element type from the AAS metamodel (v3). Extend the list as needed.",
+      "enum": [
+        "AssetAdministrationShell",
+        "Submodel",
+        "SubmodelElement",
+        "SubmodelElementCollection",
+        "SubmodelElementList",
+        "DataElement",
+        "Property",
+        "MultiLanguageProperty",
+        "Range",
+        "Blob",
+        "File",
+        "ReferenceElement",
+        "RelationshipElement",
+        "AnnotatedRelationshipElement",
+        "Entity",
+        "BasicEventElement",
+        "Operation",
+        "Capability",
+        "ConceptDescription"
+      ]
+    },
+    "questionEntry": {
+      "type": "object",
+      "required": ["id", "name", "question"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Identifier of the subquestion; referenced in 'Activation' as #<id>."
+        },
+        "name": {
+          "type": "string",
+          "description": "Descriptive name of the subquestion."
+        },
+        "view": {
+          "type": "string",
+          "description": "View that has to be applied to the candidate to receive the necessary state for the question"
+        },
+        "question": {
+          "type": "object",
+          "description": "Exactly one named subquestion of type noul, choice, or score.",
+          "minProperties": 1,
+          "maxProperties": 1,
+          "additionalProperties": { "$ref": "#/$defs/questionDefinition" }
+        }
+      }
+    },
+    "questionDefinition": {
+      "oneOf": [
+        { "$ref": "#/$defs/noulModel" },
+        { "$ref": "#/$defs/choiceModel" },
+        { "$ref": "#/$defs/scoreModel" }
+      ]
+    },
+    "noulModel": {
+      "type": "object",
+      "title": "noul",
+      "description": "A yes/no question.",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "noul" },
+        "instructions": {
+          "description": "The question to ask, as text, object, or array.",
+          "oneOf": [{ "$ref": "#/$defs/jsonContent" }, { "type": "null" }]
+        },
+        "criteria": {
+          "description": "Optional descriptions for the 'true'/'false' answers.",
+          "oneOf": [{ "$ref": "#/$defs/noulCriteria" }, { "type": "null" }]
+        }
+      }
+    },
+    "noulCriteria": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "true": {
+          "description": "Description of the yes result.",
+          "oneOf": [{ "$ref": "#/$defs/jsonContent" }, { "type": "null" }]
+        },
+        "false": {
+          "description": "Description of the no result.",
+          "oneOf": [{ "$ref": "#/$defs/jsonContent" }, { "type": "null" }]
+        }
+      }
+    },
+    "choiceModel": {
+      "type": "object",
+      "title": "choice",
+      "description": "A question that selects between named alternatives.",
+      "required": ["type", "criteria"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "choice" },
+        "instructions": {
+          "description": "The question to ask, as text, object, or array.",
+          "oneOf": [{ "$ref": "#/$defs/jsonContent" }, { "type": "null" }]
+        },
+        "criteria": {
+          "type": "object",
+          "description": "Labels mapped to arbitrarily nested descriptions (text, object, array).",
+          "minProperties": 1,
+          "additionalProperties": {
+            "oneOf": [{ "$ref": "#/$defs/jsonContent" }, { "type": "null" }]
+          }
+        }
+      }
+    },
+    "scoreModel": {
+      "type": "object",
+      "title": "score",
+      "description": "A question that assigns a score based on an ordered rubric (index = score, starting at 0).",
+      "required": ["type", "criteria"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "score" },
+        "instructions": {
+          "description": "The question to ask, as text, object, or array.",
+          "oneOf": [{ "$ref": "#/$defs/jsonContent" }, { "type": "null" }]
+        },
+        "criteria": {
+          "type": "array",
+          "description": "Ordered, non-empty list of descriptions, one per score level starting at 0.",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/jsonContent" }
+        }
+      }
+    },
+    "jsonContent": {
+      "description": "A string, an object, or an array of arbitrary JSON values.",
+      "oneOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "$ref": "#/$defs/jsonValue" } },
+        {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/jsonValue" }
+        }
+      ]
+    },
+    "jsonValue": {
+      "description": "An arbitrary, possibly nested JSON value (including null).",
+      "oneOf": [
+        { "type": ["string", "number", "boolean", "null"] },
+        { "type": "array", "items": { "$ref": "#/$defs/jsonValue" } },
+        {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/jsonValue" }
+        }
+      ]
+    }
+  }
+}

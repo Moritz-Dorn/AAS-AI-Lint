@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aaslint"
+version = "0.1.0"
+description = "Experimental AI linter for Asset Administration Shell models"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "EUPL-1.2"
+dependencies = [
+  "typesafe-sdk",
+  "aas-core3.1",
+]
+
+[project.scripts]
+aaslint = "aaslint.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["aaslint*"]

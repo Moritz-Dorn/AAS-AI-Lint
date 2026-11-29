@@ -1,0 +1,25 @@
+{
+  "$schema": "../schemas/view.schema.json",
+  "id": "collection-child-concepts",
+  "title": "Collection Child Concepts",
+  "elementtype": ["SubmodelElementCollection"],
+  "Filetype": "json",
+  "pattern": {
+    "collection": {
+      "path": "$.path",
+      "idShort": "$.idShort",
+      "description": "$.description",
+      "cardinality": "$.cardinality"
+    },
+    "children": {
+      "$each": "$.children",
+      "map": {
+        "idShort": "$.idShort",
+        "modelType": "$.modelType",
+        "semanticId": "$.semanticId",
+        "cardinality": "$.cardinality",
+        "description": "$.description"
+      }
+    }
+  }
+}

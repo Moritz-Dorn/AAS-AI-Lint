@@ -1,0 +1,60 @@
+{
+    "$schema": "../schemas/question.schema.json",
+    "id": "",
+    "title": "",
+    "Candidate": "SubmodelElement",
+    "Activation": " ( #1 + #two + #hehe ) / 3 > 0.5",
+    "questions": [ 
+        { 
+            "id": "1",
+            "name": "",
+            "view":"",
+            "question": {
+                "erstefrage": {
+                    "type": "noul",
+                    "instructions": {
+                        "description": "Does the text believe its statement to be true?"
+                    },
+                    "criteria": { 
+                        "true": "the text does not leave any doubts",
+                        "false": "the text leaves that open"
+                    
+                    }
+                }
+            }
+        },
+        {
+            "id": "two",
+            "name": "some string",
+            "view": "",
+            "question": {
+            " zweitefrage": {
+                "type": "choice",
+                "instructions": "you can insert any json here",
+                "criteria": {
+                    "Auswahl_1" : "hier kann arbitratrer json content stehen",
+                    "Auswahl_2" : "this may be any arbitrary content",
+                    "Auswahl_3" : "und so weiter und so fort"
+                    }
+                } 
+            }
+        },
+        {
+            "id": "hehe",
+            "name": "some string",
+            "view": "",
+            "question": {
+                "noch-ne-frage": {
+                    "type": "score",
+                    "instructions": "any json",
+                    "criteria": [
+                        "has ",
+                        "to",
+                        "be ",
+                        {"an ordered":"list"},
+                        ["of"," json", "objects"]
+                    ]
+            }
+        }
+    ]
+}

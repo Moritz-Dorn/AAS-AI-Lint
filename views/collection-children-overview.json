@@ -1,0 +1,24 @@
+{
+  "$schema": "../schemas/view.schema.json",
+  "id": "collection-children-overview",
+  "title": "Collection Children Overview",
+  "elementtype": ["SubmodelElementCollection"],
+  "Filetype": "json",
+  "pattern": {
+    "element": {
+      "path": "$.path",
+      "idShort": "$.idShort",
+      "description": "$.description",
+      "cardinality": "$.cardinality"
+    },
+    "children": {
+      "$each": "$.children",
+      "map": {
+        "idShort": "$.idShort",
+        "description": "$.description",
+        "cardinality": "$.cardinality",
+        "modelType": "$.modelType"
+      }
+    }
+  }
+}

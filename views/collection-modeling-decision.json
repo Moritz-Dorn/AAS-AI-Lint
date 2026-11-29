@@ -1,0 +1,30 @@
+{
+  "$schema": "../schemas/view.schema.json",
+  "id": "collection-modeling-decision",
+  "title": "Collection Modeling Decision",
+  "elementtype": ["SubmodelElementCollection"],
+  "Filetype": "json",
+  "pattern": {
+    "collection": {
+      "path": "$.path",
+      "idShort": "$.idShort",
+      "description": "$.description",
+      "cardinality": "$.cardinality",
+      "semanticId": "$.semanticId"
+    },
+    "children": {
+      "$each": "$.children",
+      "map": {
+        "path": "$.path",
+        "idShort": "$.idShort",
+        "modelType": "$.modelType",
+        "cardinality": "$.cardinality",
+        "description": "$.description",
+        "semanticId": "$.semanticId"
+      }
+    },
+    "context": {
+      "submodel": "$submodel.idShort"
+    }
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/view.schema.json",
+  "title": "view",
+  "description": "A view selects/scopes which AAS element(s) a question set can be applied to, based on element type, file format, and a structural match pattern.",
+  "type": "object",
+  "required": ["id", "title", "elementtype", "Filetype", "pattern"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Path/URI to this schema, for validation in editors."
+    },
+    "id": {
+      "type": "string",
+      "description": "Unique identifier of the view."
+    },
+    "title": {
+      "type": "string",
+      "description": "Displayed title of the view."
+    },
+    "elementtype": {
+      "type": "array",
+      "description": "AAS metamodel element type(s) this view can be applied to.",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/aasElementType" },
+      "uniqueItems": true
+    },
+    "Filetype": {
+      "$ref": "#/$defs/fileType",
+      "description": "The AAS serialization format this view applies to."
+    },
+    "pattern": {
+      "type": "object",
+      "description": "Structural match pattern describing how to select the candidate element(s) within the file. Shape is not fixed yet; refine as the matching logic is designed."
+    }
+  },
+  "$defs": {
+    "aasElementType": {
+      "type": "string",
+      "description": "Element type from the AAS metamodel (v3). Extend the list as needed.",
+      "enum": [
+        "AssetAdministrationShell",
+        "Submodel",
+        "SubmodelElement",
+        "SubmodelElementCollection",
+        "SubmodelElementList",
+        "DataElement",
+        "Property",
+        "MultiLanguageProperty",
+        "Range",
+        "Blob",
+        "File",
+        "ReferenceElement",
+        "RelationshipElement",
+        "AnnotatedRelationshipElement",
+        "Entity",
+        "BasicEventElement",
+        "Operation",
+        "Capability",
+        "ConceptDescription"
+      ]
+    },
+    "fileType": {
+      "type": "string",
+      "description": "AAS serialization format.",
+      "enum": ["json", "xml", "aasx"]
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+    "$schema": "../schemas/view.schema.json",
+    "id": "element-view",
+    "title": "Element View",
+    "elementtype": ["SubmodelElement", "SubmodelElementCollection"],
+    "Filetype": "json",
+    "pattern": {
+        "smt": {
+            "idShort": "$submodel.idShort",
+            "version": "$submodel.administration.version"
+        },
+        "path": "$.path",
+        "collection": {
+            "idShort": "$.idShort",
+            "modelType": "$.modelType",
+            "description": "$.description",
+            "cardinality": "$.cardinality"
+        },
+        "children": {
+            "$each": "$.children",
+            "map": {
+                "idShort": "$.idShort",
+                "modelType": "$.modelType",
+                "cardinality": "$.cardinality",
+                "description": "$.description"
+            }
+        }
+    }
+}

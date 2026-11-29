@@ -1,0 +1,21 @@
+{
+    "submodels": [
+        {
+            "modelType": "Submodel",
+            "id": "https://example.org/some_submodel",
+            "submodelElements": [
+                {
+                    "idShort": "operating_temperature",
+                    "description": [
+                        {
+                            "language": "en",
+                            "text": "Operating temperature range"
+                        }
+                    ],
+                    "modelType": "Property",
+                    "valueType": "xs:double"
+                }
+            ]
+        }
+    ]
+}

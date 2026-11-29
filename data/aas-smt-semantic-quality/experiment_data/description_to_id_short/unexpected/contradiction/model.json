@@ -1,0 +1,21 @@
+{
+    "submodels": [
+        {
+            "modelType": "Submodel",
+            "id": "https://example.org/some_submodel",
+            "submodelElements": [
+                {
+                    "idShort": "for_outdoor_environments",
+                    "description": [
+                        {
+                            "language": "en",
+                            "text": "Suitable for indoor use"
+                        }
+                    ],
+                    "modelType": "Property",
+                    "valueType": "xs:boolean"
+                }
+            ]
+        }
+    ]
+}

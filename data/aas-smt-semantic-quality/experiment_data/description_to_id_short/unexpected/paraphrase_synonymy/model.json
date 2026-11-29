@@ -1,0 +1,21 @@
+{
+    "submodels": [
+        {
+            "modelType": "Submodel",
+            "id": "https://example.org/some_submodel",
+            "submodelElements": [
+                {
+                    "idShort": "end_time",
+                    "description": [
+                        {
+                            "language": "en",
+                            "text": "Start time"
+                        }
+                    ],
+                    "modelType": "Property",
+                    "valueType": "xs:dateTime"
+                }
+            ]
+        }
+    ]
+}

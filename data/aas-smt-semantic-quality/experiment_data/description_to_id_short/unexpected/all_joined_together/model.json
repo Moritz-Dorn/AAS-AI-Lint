@@ -1,0 +1,191 @@
+{
+  "submodels": [
+    {
+      "id": "urn:submodel_0_0",
+      "submodelElements": [
+        {
+          "idShort": "rated_power",
+          "description": [
+            {
+              "language": "en",
+              "text": "Power"
+            }
+          ],
+          "valueType": "xs:double",
+          "modelType": "Property"
+        }
+      ],
+      "modelType": "Submodel"
+    },
+    {
+      "id": "urn:submodel_1_0",
+      "submodelElements": [
+        {
+          "idShort": "power",
+          "description": [
+            {
+              "language": "en",
+              "text": "Mechanical Power"
+            }
+          ],
+          "valueType": "xs:double",
+          "modelType": "Property"
+        }
+      ],
+      "modelType": "Submodel"
+    },
+    {
+      "id": "urn:submodel_2_0",
+      "submodelElements": [
+        {
+          "idShort": "for_outdoor_environments",
+          "description": [
+            {
+              "language": "en",
+              "text": "Suitable for indoor use"
+            }
+          ],
+          "valueType": "xs:boolean",
+          "modelType": "Property"
+        }
+      ],
+      "modelType": "Submodel"
+    },
+    {
+      "id": "urn:submodel_3_0",
+      "submodelElements": [
+        {
+          "idShort": "suitable_for_wet_environments",
+          "description": [
+            {
+              "language": "en",
+              "text": "Do not operate in wet conditions"
+            }
+          ],
+          "valueType": "xs:boolean",
+          "modelType": "Property"
+        }
+      ],
+      "modelType": "Submodel"
+    },
+    {
+      "id": "urn:submodel_4_0",
+      "submodelElements": [
+        {
+          "idShort": "temperature",
+          "description": [
+            {
+              "language": "en",
+              "text": "Operating temperature"
+            }
+          ],
+          "valueType": "xs:double",
+          "modelType": "Property"
+        }
+      ],
+      "modelType": "Submodel"
+    },
+    {
+      "id": "urn:submodel_5_0",
+      "submodelElements": [
+        {
+          "idShort": "end_time",
+          "description": [
+            {
+              "language": "en",
+              "text": "Start time"
+            }
+          ],
+          "valueType": "xs:dateTime",
+          "modelType": "Property"
+        }
+      ],
+      "modelType": "Submodel"
+    },
+    {
+      "id": "urn:submodel_6_0",
+      "submodelElements": [
+        {
+          "idShort": "material",
+          "description": [
+            {
+              "language": "en",
+              "text": "Surface coating (steel alloy)"
+            }
+          ],
+          "valueType": "xs:string",
+          "modelType": "Property"
+        }
+      ],
+      "modelType": "Submodel"
+    },
+    {
+      "id": "urn:submodel_7_0",
+      "submodelElements": [
+        {
+          "idShort": "maximum_voltage",
+          "description": [
+            {
+              "language": "en",
+              "text": "Permitted voltage"
+            }
+          ],
+          "valueType": "xs:double",
+          "modelType": "Property"
+        }
+      ],
+      "modelType": "Submodel"
+    },
+    {
+      "id": "urn:submodel_8_0",
+      "submodelElements": [
+        {
+          "idShort": "nominal_shaft_speed",
+          "description": [
+            {
+              "language": "en",
+              "text": "Nominalshaftspeed"
+            }
+          ],
+          "valueType": "xs:double",
+          "modelType": "Property"
+        }
+      ],
+      "modelType": "Submodel"
+    },
+    {
+      "id": "urn:submodel_9_0",
+      "submodelElements": [
+        {
+          "idShort": "axle_length",
+          "description": [
+            {
+              "language": "en",
+              "text": "Shaft diameter"
+            }
+          ],
+          "valueType": "xs:double",
+          "modelType": "Property"
+        }
+      ],
+      "modelType": "Submodel"
+    },
+    {
+      "id": "urn:submodel_10_0",
+      "submodelElements": [
+        {
+          "idShort": "heaviness",
+          "description": [
+            {
+              "language": "en",
+              "text": "Weight heavy"
+            }
+          ],
+          "valueType": "xs:double",
+          "modelType": "Property"
+        }
+      ],
+      "modelType": "Submodel"
+    }
+  ]
+}

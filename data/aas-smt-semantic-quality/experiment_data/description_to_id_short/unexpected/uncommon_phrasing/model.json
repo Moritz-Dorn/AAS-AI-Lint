@@ -1,0 +1,21 @@
+{
+    "submodels": [
+        {
+            "modelType": "Submodel",
+            "id": "https://example.org/some_submodel",
+            "submodelElements": [
+                {
+                    "idShort": "heaviness",
+                    "description": [
+                        {
+                            "language": "en",
+                            "text": "Weight heavy"
+                        }
+                    ],
+                    "modelType": "Property",
+                    "valueType": "xs:double"
+                }
+            ]
+        }
+    ]
+}

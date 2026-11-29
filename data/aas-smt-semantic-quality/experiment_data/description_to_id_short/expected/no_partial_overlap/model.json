@@ -1,0 +1,21 @@
+{
+    "submodels": [
+        {
+            "modelType": "Submodel",
+            "id": "https://example.org/some_submodel",
+            "submodelElements": [
+                {
+                    "idShort": "material",
+                    "description": [
+                        {
+                            "language": "en",
+                            "text": "Material (steel alloy)"
+                        }
+                    ],
+                    "modelType": "Property",
+                    "valueType": "xs:string"
+                }
+            ]
+        }
+    ]
+}

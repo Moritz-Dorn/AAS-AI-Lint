@@ -1,0 +1,21 @@
+{
+    "submodels": [
+        {
+            "modelType": "Submodel",
+            "id": "https://example.org/some_submodel",
+            "submodelElements": [
+                {
+                    "idShort": "nominal_shaft_speed",
+                    "description": [
+                        {
+                            "language": "en",
+                            "text": "Nominal shaft speed"
+                        }
+                    ],
+                    "modelType": "Property",
+                    "valueType": "xs:double"
+                }
+            ]
+        }
+    ]
+}

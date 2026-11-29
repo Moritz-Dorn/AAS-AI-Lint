@@ -1,0 +1,257 @@
+{
+  "submodels": [
+    {
+      "id": "urn:submodel_0_0",
+      "submodelElements": [
+        {
+          "idShort": "some_id_short",
+          "displayName": [
+            {
+              "language": "en",
+              "text": "Rated power"
+            }
+          ],
+          "description": [
+            {
+              "language": "en",
+              "text": "Power"
+            }
+          ],
+          "valueType": "xs:double",
+          "modelType": "Property"
+        }
+      ],
+      "modelType": "Submodel"
+    },
+    {
+      "id": "urn:submodel_1_0",
+      "submodelElements": [
+        {
+          "idShort": "some_id_short",
+          "displayName": [
+            {
+              "language": "en",
+              "text": "Power"
+            }
+          ],
+          "description": [
+            {
+              "language": "en",
+              "text": "Mechanical Power"
+            }
+          ],
+          "valueType": "xs:double",
+          "modelType": "Property"
+        }
+      ],
+      "modelType": "Submodel"
+    },
+    {
+      "id": "urn:submodel_2_0",
+      "submodelElements": [
+        {
+          "idShort": "some_id_short",
+          "displayName": [
+            {
+              "language": "en",
+              "text": "For outdoor environments"
+            }
+          ],
+          "description": [
+            {
+              "language": "en",
+              "text": "Suitable for indoor use"
+            }
+          ],
+          "valueType": "xs:boolean",
+          "modelType": "Property"
+        }
+      ],
+      "modelType": "Submodel"
+    },
+    {
+      "id": "urn:submodel_3_0",
+      "submodelElements": [
+        {
+          "idShort": "some_id_short",
+          "displayName": [
+            {
+              "language": "en",
+              "text": "Suitable for wet environments"
+            }
+          ],
+          "description": [
+            {
+              "language": "en",
+              "text": "Do not operate in wet conditions"
+            }
+          ],
+          "valueType": "xs:boolean",
+          "modelType": "Property"
+        }
+      ],
+      "modelType": "Submodel"
+    },
+    {
+      "id": "urn:submodel_4_0",
+      "submodelElements": [
+        {
+          "idShort": "some_id_short",
+          "displayName": [
+            {
+              "language": "en",
+              "text": "Temperature"
+            }
+          ],
+          "description": [
+            {
+              "language": "en",
+              "text": "Operating temperature"
+            }
+          ],
+          "valueType": "xs:double",
+          "modelType": "Property"
+        }
+      ],
+      "modelType": "Submodel"
+    },
+    {
+      "id": "urn:submodel_5_0",
+      "submodelElements": [
+        {
+          "idShort": "some_id_short",
+          "displayName": [
+            {
+              "language": "en",
+              "text": "End time"
+            }
+          ],
+          "description": [
+            {
+              "language": "en",
+              "text": "Start time"
+            }
+          ],
+          "valueType": "xs:dateTime",
+          "modelType": "Property"
+        }
+      ],
+      "modelType": "Submodel"
+    },
+    {
+      "id": "urn:submodel_6_0",
+      "submodelElements": [
+        {
+          "idShort": "some_id_short",
+          "displayName": [
+            {
+              "language": "en",
+              "text": "Material"
+            }
+          ],
+          "description": [
+            {
+              "language": "en",
+              "text": "Surface coating (steel alloy)"
+            }
+          ],
+          "valueType": "xs:string",
+          "modelType": "Property"
+        }
+      ],
+      "modelType": "Submodel"
+    },
+    {
+      "id": "urn:submodel_7_0",
+      "submodelElements": [
+        {
+          "idShort": "some_id_short",
+          "displayName": [
+            {
+              "language": "en",
+              "text": "Maximum voltage"
+            }
+          ],
+          "description": [
+            {
+              "language": "en",
+              "text": "Permitted voltage"
+            }
+          ],
+          "valueType": "xs:double",
+          "modelType": "Property"
+        }
+      ],
+      "modelType": "Submodel"
+    },
+    {
+      "id": "urn:submodel_8_0",
+      "submodelElements": [
+        {
+          "idShort": "some_id_short",
+          "displayName": [
+            {
+              "language": "en",
+              "text": "Nominal shaft speed"
+            }
+          ],
+          "description": [
+            {
+              "language": "en",
+              "text": "Nominalshaftspeed"
+            }
+          ],
+          "valueType": "xs:double",
+          "modelType": "Property"
+        }
+      ],
+      "modelType": "Submodel"
+    },
+    {
+      "id": "urn:submodel_9_0",
+      "submodelElements": [
+        {
+          "idShort": "some_id_short",
+          "displayName": [
+            {
+              "language": "en",
+              "text": "Axle length"
+            }
+          ],
+          "description": [
+            {
+              "language": "en",
+              "text": "Shaft diameter"
+            }
+          ],
+          "valueType": "xs:double",
+          "modelType": "Property"
+        }
+      ],
+      "modelType": "Submodel"
+    },
+    {
+      "id": "urn:submodel_10_0",
+      "submodelElements": [
+        {
+          "idShort": "some_id_short",
+          "displayName": [
+            {
+              "language": "en",
+              "text": "Heaviness"
+            }
+          ],
+          "description": [
+            {
+              "language": "en",
+              "text": "Weight heavy"
+            }
+          ],
+          "valueType": "xs:double",
+          "modelType": "Property"
+        }
+      ],
+      "modelType": "Submodel"
+    }
+  ]
+}

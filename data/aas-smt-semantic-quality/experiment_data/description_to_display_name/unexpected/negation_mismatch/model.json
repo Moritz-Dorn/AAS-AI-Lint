@@ -1,0 +1,27 @@
+{
+    "submodels": [
+        {
+            "modelType": "Submodel",
+            "id": "https://example.org/some_submodel",
+            "submodelElements": [
+                {
+                    "idShort": "some_id_short",
+                    "displayName": [
+                        {
+                            "language": "en",
+                            "text": "Suitable for wet environments"
+                        }
+                    ],
+                    "description": [
+                        {
+                            "language": "en",
+                            "text": "Do not operate in wet conditions"
+                        }
+                    ],
+                    "modelType": "Property",
+                    "valueType": "xs:boolean"
+                }
+            ]
+        }
+    ]
+}

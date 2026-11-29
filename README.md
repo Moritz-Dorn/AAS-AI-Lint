@@ -235,11 +235,6 @@ decider.close()
 
 
 
-
-
-
-
-
 ## License
 
-Licensed under the EUPL-1.2. See `LICENSE` for the full license text.
+Licensed under the EUPL-1.2. See `LICENSE` for the full license text. The dataset in `data/aas-smt-semantic-quality/` keeps its own MIT license.

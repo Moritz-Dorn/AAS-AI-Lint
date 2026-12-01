@@ -1,0 +1,44 @@
+{
+  "$schema": "../schemas/question.schema.json",
+  "version": "0.1.0",
+  "id": "semantic.description-to-id-short",
+  "title": "The idShort of the element does not fit its description",
+  "Candidate": "SubmodelElement",
+  "Requires": [
+    "$.description",
+    "$.idShort"
+  ],
+  "Activation": "(#1.false + #2) / 2",
+  "questions": [
+    {
+      "id": "1",
+      "name": "idShort names what the description describes",
+      "view": "description-and-id-short",
+      "question": {
+        "same_meaning": {
+          "type": "noul",
+          "instructions": "Does element.idShort name the same thing that element.description describes? Abbreviations, paraphrases and synonyms count as the same.",
+          "criteria": {
+            "true": "element.idShort is a fitting name for what element.description describes.",
+            "false": "element.idShort names something else than element.description describes."
+          }
+        }
+      }
+    },
+    {
+      "id": "2",
+      "name": "idShort contradicts the description",
+      "view": "description-and-id-short",
+      "question": {
+        "contradicts": {
+          "type": "noul",
+          "instructions": "Does element.idShort state the opposite of element.description or contradict it?",
+          "criteria": {
+            "true": "element.idShort and element.description cannot both be true, e.g. 'for outdoor use' and 'suitable for indoor use'.",
+            "false": "element.idShort does not contradict element.description."
+          }
+        }
+      }
+    }
+  ]
+}

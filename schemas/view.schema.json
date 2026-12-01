@@ -4,12 +4,17 @@
   "title": "view",
   "description": "A view selects/scopes which AAS element(s) a question set can be applied to, based on element type, file format, and a structural match pattern.",
   "type": "object",
-  "required": ["id", "title", "elementtype", "Filetype", "pattern"],
+  "required": ["version", "id", "title", "elementtype", "Filetype", "pattern"],
   "additionalProperties": false,
   "properties": {
     "$schema": {
       "type": "string",
       "description": "Path/URI to this schema, for validation in editors."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "Version of the whole question and view set (all files share one version), e.g. 0.1.0. Recorded in every run log. Only the release pipeline changes it (aaslint set-version); contributors keep the current version."
     },
     "id": {
       "type": "string",

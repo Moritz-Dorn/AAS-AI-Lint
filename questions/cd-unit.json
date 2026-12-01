@@ -1,0 +1,58 @@
+{
+  "$schema": "../schemas/question.schema.json",
+  "version": "0.1.0",
+  "id": "semantic.concept-description-to-unit",
+  "title": "The unit in the concept description does not fit the quantity it defines",
+  "Candidate": "Property",
+  "Requires": [
+    "$.conceptDescription.unit"
+  ],
+  "Activation": "(#1.false + #2.false + #3) / 3",
+  "questions": [
+    {
+      "id": "1",
+      "name": "unit measures the defined quantity",
+      "view": "unit-and-concept",
+      "question": {
+        "same_quantity": {
+          "type": "noul",
+          "instructions": "The concept is given by concept.preferredName and concept.definition (or concept.description if there is no definition). Does concept.unit measure the same physical quantity as the concept, e.g. energy, force, power, pressure or temperature?",
+          "criteria": {
+            "true": "concept.unit is a unit of the quantity the concept defines.",
+            "false": "concept.unit measures a different quantity, e.g. a length unit for an energy."
+          }
+        }
+      }
+    },
+    {
+      "id": "2",
+      "name": "unit has the right scale",
+      "view": "unit-and-concept",
+      "question": {
+        "right_scale": {
+          "type": "noul",
+          "instructions": "The concept is given by concept.preferredName and concept.definition (or concept.description if there is no definition). If the concept asks for a particular scale or prefix (e.g. milli, kilo, mega), does concept.unit have that scale? If the concept names no scale, answer yes.",
+          "criteria": {
+            "true": "The scale of concept.unit matches the scale the concept asks for, or the concept names no scale.",
+            "false": "concept.unit has a different scale or prefix than the concept asks for, e.g. MJ for millijoules."
+          }
+        }
+      }
+    },
+    {
+      "id": "3",
+      "name": "the text names a different unit",
+      "view": "unit-and-concept",
+      "question": {
+        "other_unit_in_text": {
+          "type": "noul",
+          "instructions": "The concept is given by concept.preferredName and concept.definition (or concept.description if there is no definition). Does the text of the concept explicitly name a unit that is different from concept.unit?",
+          "criteria": {
+            "true": "The text of the concept names a unit, and it is not concept.unit.",
+            "false": "The text names no unit, or it names concept.unit or an equivalent notation of it."
+          }
+        }
+      }
+    }
+  ]
+}

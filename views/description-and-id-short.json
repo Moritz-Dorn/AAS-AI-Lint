@@ -1,0 +1,16 @@
+{
+  "$schema": "../schemas/view.schema.json",
+  "version": "0.1.0",
+  "id": "description-and-id-short",
+  "title": "Element description and idShort",
+  "elementtype": [
+    "SubmodelElement"
+  ],
+  "Filetype": "json",
+  "pattern": {
+    "element": {
+      "idShort": "$.idShort",
+      "description": "$.description"
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "../schemas/view.schema.json",
+  "version": "0.1.0",
+  "id": "unit-and-concept",
+  "title": "Unit and concept description",
+  "elementtype": [
+    "Property"
+  ],
+  "Filetype": "json",
+  "pattern": {
+    "concept": {
+      "preferredName": "$.conceptDescription.preferredName",
+      "definition": "$.conceptDescription.definition",
+      "description": "$.conceptDescription.description",
+      "unit": "$.conceptDescription.unit"
+    }
+  }
+}

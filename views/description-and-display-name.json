@@ -1,0 +1,16 @@
+{
+  "$schema": "../schemas/view.schema.json",
+  "version": "0.1.0",
+  "id": "description-and-display-name",
+  "title": "Element description and displayName",
+  "elementtype": [
+    "SubmodelElement"
+  ],
+  "Filetype": "json",
+  "pattern": {
+    "element": {
+      "displayName": "$.displayName",
+      "description": "$.description"
+    }
+  }
+}

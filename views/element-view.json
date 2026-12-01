@@ -1,5 +1,6 @@
 {
     "$schema": "../schemas/view.schema.json",
+    "version": "0.1.0",
     "id": "element-view",
     "title": "Element View",
     "elementtype": ["SubmodelElement", "SubmodelElementCollection"],

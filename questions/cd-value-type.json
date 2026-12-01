@@ -1,0 +1,44 @@
+{
+  "$schema": "../schemas/question.schema.json",
+  "version": "0.1.0",
+  "id": "semantic.concept-description-to-value-type",
+  "title": "The valueType of the Property does not fit the concept it is defined by",
+  "Candidate": "Property",
+  "Requires": [
+    "$.valueType",
+    "$.conceptDescription"
+  ],
+  "Activation": "(#1.false + #2) / 2",
+  "questions": [
+    {
+      "id": "1",
+      "name": "value domain fits",
+      "view": "value-type-and-concept",
+      "question": {
+        "domain_fits": {
+          "type": "noul",
+          "instructions": "The concept is given by concept.preferredName and concept.definition (or concept.description if there is no definition). Is element.valueType from the right value domain for this concept, i.e. text for textual content, a number type for quantities and counts, a date or time type for points in time, boolean for yes/no?",
+          "criteria": {
+            "true": "The kind of value the concept describes (text, number, date/time, boolean, binary, URI, duration) is the kind element.valueType stores.",
+            "false": "element.valueType stores a different kind of value than the concept describes, e.g. a number type for a date or a string for a quantity."
+          }
+        }
+      }
+    },
+    {
+      "id": "2",
+      "name": "a more precise type exists",
+      "view": "value-type-and-concept",
+      "question": {
+        "more_precise_type_exists": {
+          "type": "noul",
+          "instructions": "The concept is given by concept.preferredName and concept.definition (or concept.description if there is no definition). Is there another XSD type that represents the values of this concept clearly more precisely than element.valueType?",
+          "criteria": {
+            "true": "Yes: e.g. xs:date instead of xs:string for a date, xs:integer instead of xs:string for a count, xs:decimal instead of xs:double for exact amounts such as money.",
+            "false": "No: element.valueType is the most specific XSD type that fits the concept, or other types would only be equally good."
+          }
+        }
+      }
+    }
+  ]
+}

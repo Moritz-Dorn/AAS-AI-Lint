@@ -137,6 +137,13 @@ def check_questions(
             findings.append(Finding("error", file, "missing 'Candidate' (element type to examine)"))
         if not doc.get("Activation"):
             findings.append(Finding("error", file, "missing 'Activation' formula"))
+        requires = doc.get("Requires") or []
+        for i, sel in enumerate(requires if isinstance(requires, list) else []):
+            if not (isinstance(sel, str) and sel.startswith("$")):
+                findings.append(Finding("error", file, f"Requires[{i}]: must be a selector like '$.valueType'"))
+                continue
+            for problem in pattern_problems(sel, f"Requires[{i}]"):
+                findings.append(Finding("error", file, problem))
 
         subquestions: dict[str, dict[str, Any]] = {}
         for i, subq in enumerate(doc.get("questions") or []):
@@ -186,9 +193,37 @@ def check_questions(
     return findings
 
 
+def check_versions(questions_dir: Path, views_dir: Path) -> list[Finding]:
+    """All question and view files must share one version header."""
+    from .versioning import summarize
+
+    versions: dict[str, str | None] = {}
+    for d in (questions_dir, views_dir):
+        for path in sorted(d.glob("*.json")):
+            try:
+                doc = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue  # reported elsewhere
+            if isinstance(doc, dict):
+                versions[str(path)] = doc.get("version")
+    if not versions:
+        return []
+    summary = summarize(versions)
+    if summary["version"] is not None:
+        return []
+    by_version: dict[str, list[str]] = {}
+    for name, v in versions.items():
+        by_version.setdefault(v or "(none)", []).append(Path(name).name)
+    detail = "; ".join(f"{v}: {', '.join(sorted(n))}" for v, n in sorted(by_version.items()))
+    return [Finding("error", f"{questions_dir} + {views_dir}",
+                    "all questions and views must share one version "
+                    f"(use 'aaslint set-version X.Y.Z'); found {detail}")]
+
+
 def check(questions_dir: Path, views_dir: Path, schemas_dir: Path) -> list[Finding]:
     views, findings = check_views(views_dir, schemas_dir)
-    return findings + check_questions(questions_dir, schemas_dir, views)
+    findings += check_questions(questions_dir, schemas_dir, views)
+    return findings + check_versions(questions_dir, views_dir)
 
 
 def main(argv: list[str]) -> int:

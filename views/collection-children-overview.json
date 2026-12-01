@@ -1,5 +1,6 @@
 {
   "$schema": "../schemas/view.schema.json",
+  "version": "0.1.0",
   "id": "collection-children-overview",
   "title": "Collection Children Overview",
   "elementtype": ["SubmodelElementCollection"],

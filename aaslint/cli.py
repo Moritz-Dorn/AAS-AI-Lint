@@ -14,7 +14,8 @@ from typing import Any
 from .activation import Activation, ActivationError, compile_activation
 from .decider import Answer, Decider, DeciderUnavailable, create_decider
 from .model import AasModel, ElementNode
-from .views import View, ViewError, build_view, load_view, type_matches
+from .versioning import corpus_version
+from .views import View, ViewError, build_view, has_value, load_view, type_matches
 
 
 @dataclass(frozen=True)
@@ -36,6 +37,7 @@ class SubquestionRun:
     subquestion_id: str
     subquestion_name: str
     view_id: str
+    view_version: str | None
     question_name: str
     question: dict[str, Any]
     state: Any
@@ -48,6 +50,7 @@ class QuestionRun:
     """All subquestions of one question set applied to one candidate."""
 
     question_set_id: str
+    question_set_version: str | None
     candidate_id: str
     candidate_type: str
     subquestions: list[SubquestionRun]
@@ -115,9 +118,15 @@ def _load_questions(questions_dir: Path) -> tuple[list[dict[str, Any]], list[str
     return docs, warnings
 
 
-def _select_candidates(model: AasModel, candidate_type: str) -> list[ElementNode]:
+def _select_candidates(
+    model: AasModel, candidate_type: str, requires: list[str] | None = None
+) -> list[ElementNode]:
     nodes = _all_nodes(model)
-    return [n for n in nodes if type_matches(n.model_type, (candidate_type,))]
+    return [
+        n for n in nodes
+        if type_matches(n.model_type, (candidate_type,))
+        and all(has_value(n, sel) for sel in requires or [])
+    ]
 
 
 def _generate(
@@ -141,7 +150,13 @@ def _generate(
             continue
 
         activation = _compile_activation(question_set, warnings)
-        candidates = _select_candidates(model, candidate_type)
+        try:
+            candidates = _select_candidates(
+                model, candidate_type, question_set.get("Requires")
+            )
+        except ViewError as ex:
+            warnings.append(f"question set '{qset_id}' has an invalid Requires: {ex}")
+            continue
         if candidate_patterns:
             candidates = [
                 c for c in candidates
@@ -159,6 +174,7 @@ def _generate(
             view_key_map = by_element_view_key.setdefault(candidate.path, {})
             qrun = QuestionRun(
                 question_set_id=str(qset_id),
+                question_set_version=question_set.get("version"),
                 candidate_id=candidate.path,
                 candidate_type=candidate.model_type,
                 subquestions=[],
@@ -232,6 +248,7 @@ def _generate(
                         subquestion_id=usage.subquestion_id,
                         subquestion_name=usage.subquestion_name,
                         view_id=view.id,
+                        view_version=view.version,
                         question_name=str(qname),
                         question=qbody,
                         state=state,
@@ -307,6 +324,7 @@ def _question_run_payload(qrun: QuestionRun, with_state: bool) -> dict[str, Any]
             "subquestion_id": sq.subquestion_id,
             "subquestion_name": sq.subquestion_name,
             "view_id": sq.view_id,
+            "view_version": sq.view_version,
             "question_name": sq.question_name,
             "answer": _answer_payload(sq.answer),
             "error": sq.error,
@@ -317,6 +335,7 @@ def _question_run_payload(qrun: QuestionRun, with_state: bool) -> dict[str, Any]
         subs.append(item)
     return {
         "question_set_id": qrun.question_set_id,
+        "question_set_version": qrun.question_set_version,
         "candidate_id": qrun.candidate_id,
         "candidate_type": qrun.candidate_type,
         "activation": _activation_payload(qrun),
@@ -345,6 +364,7 @@ def _write_run_artifacts(
     question_runs: list[QuestionRun],
     warnings: list[str],
     decider_info: dict[str, Any] | None,
+    corpus: dict[str, Any],
 ) -> Path:
     run_id = datetime.now().strftime("%Y%m%d-%H%M%S")
     run_dir = runs_dir / run_id
@@ -395,6 +415,8 @@ def _write_run_artifacts(
 
     summary = {
         "aas_file": str(aas_file),
+        "corpus_version": corpus["version"],
+        "corpus": corpus,
         "decider": decider_info,
         "validation_messages": [m.__dict__ for m in model.validation_messages],
         "warnings": warnings,
@@ -434,6 +456,7 @@ def _print_default_report(
     question_runs: list[QuestionRun],
     warnings: list[str],
     decider_info: dict[str, Any] | None,
+    corpus: dict[str, Any],
 ):
     generated_views = sum(len(e.generated_views) for e in element_runs)
     view_usages = sum(
@@ -453,6 +476,7 @@ def _print_default_report(
 
     report = {
         "file": str(aas_file),
+        "corpus_version": corpus["version"],
         "elements_with_views": len(element_runs),
         "generated_views": generated_views,
         "view_usages": view_usages,
@@ -474,6 +498,14 @@ def main(argv: list[str] | None = None) -> int:
         from .rescore import main as rescore_main
 
         return rescore_main(argv[1:])
+    if argv[:1] == ["set-version"]:
+        from .versioning import main as set_version_main
+
+        return set_version_main(argv[1:])
+    if argv[:1] == ["bench"]:
+        from .bench import main as bench_main
+
+        return bench_main(argv[1:])
     if argv[:1] == ["view"]:
         from .preview import main as view_main
 
@@ -582,6 +614,9 @@ def main(argv: list[str] | None = None) -> int:
         model, questions, views, args.candidate
     )
     warnings = view_warnings + question_warnings + gen_warnings
+    corpus = corpus_version(questions, views.values())
+    if corpus["problem"]:
+        warnings.append(f"questions/views version: {corpus['problem']}")
 
     decider_info = None
     if args.decider_url:
@@ -617,11 +652,13 @@ def main(argv: list[str] | None = None) -> int:
             question_runs=question_runs,
             warnings=warnings,
             decider_info=decider_info,
+            corpus=corpus,
         )
         print(f"Run artifacts written to: {run_dir}")
     else:
         _print_default_report(
-            aas_file, model, element_runs, question_runs, warnings, decider_info
+            aas_file, model, element_runs, question_runs, warnings, decider_info,
+            corpus,
         )
 
     return 0

@@ -1,0 +1,20 @@
+{
+  "$schema": "../schemas/view.schema.json",
+  "version": "0.1.0",
+  "id": "value-type-and-concept",
+  "title": "Value type and concept description",
+  "elementtype": [
+    "Property"
+  ],
+  "Filetype": "json",
+  "pattern": {
+    "element": {
+      "valueType": "$.valueType"
+    },
+    "concept": {
+      "preferredName": "$.conceptDescription.preferredName",
+      "definition": "$.conceptDescription.definition",
+      "description": "$.conceptDescription.description"
+    }
+  }
+}

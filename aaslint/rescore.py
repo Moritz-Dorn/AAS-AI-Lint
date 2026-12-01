@@ -125,6 +125,7 @@ def rescore(
                           "error": str(ex)}
             results.append({
                 "question_set_id": qset_id,
+                "question_set_version": qrun.get("question_set_version"),
                 "candidate_id": qrun["candidate_id"],
                 "activation": result,
             })

@@ -16,6 +16,18 @@ class ElementNotFound(LookupError):
     pass
 
 
+def lang_text(value: Any, lang: str) -> str | None:
+    """Pick the text in ``lang`` from a list of language strings."""
+    if not value:
+        return None
+    if isinstance(value, str):
+        return value
+    for entry in value:
+        if entry.get("language") == lang:
+            return entry.get("text")
+    return value[0].get("text")
+
+
 @dataclass(eq=False)
 class ElementNode:
     """A Submodel or SubmodelElement with a link to its parent."""
@@ -26,6 +38,8 @@ class ElementNode:
     # idShort for named elements, "[n]" for list members
     segment: str = ""
     lang: str = "en"
+    # concept descriptions of the environment by id, shared by all nodes
+    concepts: dict[str, dict[str, Any]] = field(default_factory=dict, repr=False)
     _children: list["ElementNode"] | None = field(default=None, repr=False)
 
     @property
@@ -73,21 +87,43 @@ class ElementNode:
                 submodel=sub,
                 segment=f"[{i}]" if is_list else item.get("idShort", f"[{i}]"),
                 lang=self.lang,
+                concepts=self.concepts,
             )
             for i, item in enumerate(items)
         ]
 
     def text(self, key: str) -> str | None:
         """Language string (description/displayName) in preferred language."""
-        value = self.raw.get(key)
-        if not value:
+        return lang_text(self.raw.get(key), self.lang)
+
+    def concept_description(self) -> dict[str, Any] | None:
+        """The concept description referenced by ``semanticId``, flattened.
+
+        Language strings are resolved; the IEC 61360 data specification
+        fields (``preferredName``, ``definition``, ``unit``, ...) are lifted to
+        the top level. ``None`` if there is no semanticId or no matching
+        concept description in the environment.
+        """
+        cd_id = self.get("semanticId")
+        cd = self.concepts.get(cd_id) if cd_id else None
+        if cd is None:
             return None
-        if isinstance(value, str):
-            return value
-        for entry in value:
-            if entry.get("language") == self.lang:
-                return entry.get("text")
-        return value[0].get("text")
+        out: dict[str, Any] = {
+            "id": cd.get("id"),
+            "idShort": cd.get("idShort"),
+            "description": lang_text(cd.get("description"), self.lang),
+            "displayName": lang_text(cd.get("displayName"), self.lang),
+        }
+        for eds in cd.get("embeddedDataSpecifications") or []:
+            content = eds.get("dataSpecificationContent") or {}
+            if content.get("modelType") != "DataSpecificationIec61360":
+                continue
+            for key in ("preferredName", "shortName", "definition"):
+                out[key] = lang_text(content.get(key), self.lang)
+            for key in ("unit", "symbol", "dataType", "valueFormat"):
+                out[key] = content.get(key)
+            break
+        return out
 
     def qualifier(self, qtype: str) -> str | None:
         for q in self.raw.get("qualifiers", []):
@@ -111,6 +147,8 @@ class ElementNode:
             return self.text(name)
         if name == "cardinality":
             return self.qualifier("Cardinality")
+        if name == "conceptDescription":
+            return self.concept_description()
         if name == "semanticId":
             keys = (self.raw.get("semanticId") or {}).get("keys", [])
             return keys[-1]["value"] if keys else None
@@ -127,8 +165,13 @@ class AasModel:
         self.data = data
         self.lang = lang
         self.validation_messages = validation_messages
+        concepts = {
+            cd["id"]: cd for cd in data.get("conceptDescriptions", []) if cd.get("id")
+        }
+        # Submodels without idShort are addressed by their id.
         self.submodels = [
-            ElementNode(raw=sm, segment=sm.get("idShort", ""), lang=lang)
+            ElementNode(raw=sm, segment=sm.get("idShort") or sm.get("id", ""),
+                        lang=lang, concepts=concepts)
             for sm in data.get("submodels", [])
         ]
         for sm in self.submodels:

@@ -40,6 +40,7 @@ class View:
     elementtype: tuple[str, ...]
     filetype: str
     pattern: dict[str, Any]
+    version: str | None = None
 
 
 def load_view(path: str | Path) -> View:
@@ -58,7 +59,7 @@ def load_view(path: str | Path) -> View:
     if not isinstance(types, list) or not types:
         raise ViewError(f"{path}: elementtype must be a non-empty list")
     return View(data["id"], data["title"], tuple(types), data["Filetype"],
-                data["pattern"])
+                data["pattern"], data.get("version"))
 
 
 def build_view(model: AasModel, element_id: str, view: View | str | Path) -> dict:
@@ -208,3 +209,9 @@ def _selector_syntax(selector: str) -> str | None:
     if stars > 1:
         return f"only one [*] is allowed in {selector!r}"
     return None
+
+
+def has_value(node: ElementNode, selector: str) -> bool:
+    """True if ``selector`` yields something other than null, "" or []."""
+    value = _select(selector, node)
+    return value not in (None, "", [], {})

@@ -128,3 +128,97 @@ def test_lint_filters_question_set_and_candidate(repo, capsys, monkeypatch):
 
     assert main(["model.json", "--question-set", "nope"]) == 2
     assert "unknown question set" in capsys.readouterr().err
+
+
+CD_MODEL = {
+    "submodels": [
+        {"modelType": "Submodel", "id": f"urn:sm_{i}", "submodelElements": [{
+            "modelType": "Property", "idShort": "same", "valueType": "xs:double",
+            "semanticId": {"type": "ExternalReference",
+                           "keys": [{"type": "GlobalReference", "value": f"urn:cd_{i}"}]},
+        }]}
+        for i in range(2)
+    ],
+    "conceptDescriptions": [
+        {"modelType": "ConceptDescription", "id": "urn:cd_0",
+         "embeddedDataSpecifications": [{
+             "dataSpecification": {"type": "ExternalReference",
+                                   "keys": [{"type": "GlobalReference", "value": "urn:ds"}]},
+             "dataSpecificationContent": {
+                 "modelType": "DataSpecificationIec61360",
+                 "preferredName": [{"language": "en", "text": "energy"}],
+                 "definition": [{"language": "de", "text": "Energie"},
+                                {"language": "en", "text": "Energy consumption"}],
+                 "unit": "Wh"}}]},
+        {"modelType": "ConceptDescription", "id": "urn:cd_1",
+         "description": [{"language": "en", "text": "A date"}]},
+    ],
+}
+
+
+def test_submodels_without_id_short_get_unique_paths(tmp_path):
+    from aaslint import AasModel
+
+    path = tmp_path / "m.json"
+    path.write_text(json.dumps(CD_MODEL), encoding="utf-8")
+    model = AasModel.load(path)
+    nodes = [sm.children[0] for sm in model.submodels]
+    assert [n.path for n in nodes] == ["urn:sm_0.same", "urn:sm_1.same"]
+    assert model.resolve("urn:sm_1.same") is nodes[1]
+
+
+def test_concept_description_field(tmp_path):
+    from aaslint import AasModel
+    from aaslint.views import _select
+
+    path = tmp_path / "m.json"
+    path.write_text(json.dumps(CD_MODEL), encoding="utf-8")
+    model = AasModel.load(path)
+    a, b = (sm.children[0] for sm in model.submodels)
+    assert _select("$.conceptDescription.definition", a) == "Energy consumption"
+    assert _select("$.conceptDescription.unit", a) == "Wh"
+    assert _select("$.conceptDescription.preferredName", a) == "energy"
+    assert _select("$.conceptDescription.description", b) == "A date"
+    assert _select("$.conceptDescription.unit", b) is None
+
+
+def test_requires_filters_candidates(tmp_path, capsys, monkeypatch):
+    for d in ("questions", "views", "schemas"):
+        shutil.copytree(ROOT / d, tmp_path / d)
+    (tmp_path / "m.json").write_text(json.dumps(CD_MODEL), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    assert main(["m.json", "--question-set", "semantic.concept-description-to-unit"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    # only urn:sm_0 has a unit in its concept description
+    assert [q["candidate_id"] for q in out["question_runs"]] == ["urn:sm_0.same"]
+    assert out["warnings"] == []
+
+
+def test_check_reports_bad_requires(repo, capsys):
+    _edit(repo / "questions" / "cd-unit.json", lambda d: d.update(Requires=["$.a b"]))
+    rc, out = _check(repo, capsys)
+    assert rc == 1
+    assert any("Requires[0]: bad selector" in f["message"] for f in out["findings"])
+
+
+DATASET = ROOT / "data" / "aas-smt-semantic-quality" / "experiment_data"
+
+
+@pytest.mark.skipif(not DATASET.exists(), reason="dataset not present")
+@pytest.mark.parametrize("check, question_set", [
+    ("concept_description_to_value_type", "semantic.concept-description-to-value-type"),
+    ("concept_description_to_unit", "semantic.concept-description-to-unit"),
+    ("concept_description_to_description", "semantic.concept-description-to-description"),
+    ("description_to_id_short", "semantic.description-to-id-short"),
+    ("description_to_display_name", "semantic.description-to-display-name"),
+])
+def test_each_dataset_case_yields_one_candidate(check, question_set, capsys, monkeypatch):
+    monkeypatch.chdir(ROOT)
+    cases = [p for p in DATASET.glob(f"{check}/*/*/model.json")
+             if p.parent.name != "all_joined_together"]
+    assert cases
+    for case in cases:
+        assert main([str(case), "--question-set", question_set]) == 0
+        out = json.loads(capsys.readouterr().out)
+        assert len(out["question_runs"]) == 1, case
+        assert out["warnings"] == [], case

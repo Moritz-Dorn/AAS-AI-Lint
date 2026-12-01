@@ -1,5 +1,6 @@
 {
     "$schema": "../schemas/question.schema.json",
+    "version": "0.1.0",
     "id": "my-topic.short-name-of-the-modeling-error",
     "title": "One sentence describing the modeling error this question detects",
     "Candidate": "SubmodelElementCollection",

@@ -4,12 +4,17 @@
   "title": "question",
   "description": "A question set for the AAS linter: examines a candidate element type using one or more subquestions (noul/choice/score) and an activation formula.",
   "type": "object",
-  "required": ["id", "title", "questions"],
+  "required": ["version", "id", "title", "questions"],
   "additionalProperties": false,
   "properties": {
     "$schema": {
       "type": "string",
       "description": "Path/URI to this schema, for validation in editors."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "Version of the whole question and view set (all files share one version), e.g. 0.1.0. Recorded in every run log. Only the release pipeline changes it (aaslint set-version); contributors keep the current version."
     },
     "id": {
       "type": "string",
@@ -22,6 +27,11 @@
     "Candidate": {
       "$ref": "#/$defs/aasElementType",
       "description": "AAS metamodel element type to which this question set is applied."
+    },
+    "Requires": {
+      "type": "array",
+      "description": "Selectors that must yield a value (not null, an empty string or an empty list) for an element to become a candidate, e.g. [\"$.conceptDescription.unit\"].",
+      "items": { "type": "string", "pattern": "^\\$" }
     },
     "Activation": {
       "type": "string",

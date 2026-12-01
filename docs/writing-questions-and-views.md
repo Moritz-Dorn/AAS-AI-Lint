@@ -11,6 +11,7 @@ No Python is needed.
 - [Questions](#questions)
 - [Activation formulas](#activation-formulas)
 - [Worked example: `enum.json`](#worked-example-enumjson)
+- [Versions](#versions)
 - [Checklist and common mistakes](#checklist-and-common-mistakes)
 - [For Python developers: decider backends](#for-python-developers-decider-backends)
 
@@ -112,6 +113,7 @@ Start from `views/view.json.template`.
 
 | key | meaning |
 |---|---|
+| `version` | shared version of all questions and views (see [Versions](#versions)) |
 | `id` | unique name, referenced by questions |
 | `title` | human-readable title |
 | `elementtype` | element types the view can be applied to (see [element types](#element-types)) |
@@ -142,11 +144,12 @@ guideline it should apply (see `views/collection-modeling-decision.json`).
 
 | field | meaning |
 |---|---|
-| `path` | idShort path of the element, e.g. `Sm.Coll.List[0]` |
+| `path` | idShort path of the element, e.g. `Sm.Coll.List[0]`; a submodel without idShort is addressed by its `id`, e.g. `urn:sm_1.Voltage` |
 | `idShort`, `modelType` | as in the AAS |
 | `description`, `displayName` | text in the preferred language (`--lang`, default `en`), falling back to the first one |
 | `cardinality` | value of the `Cardinality` qualifier (`One`, `ZeroToOne`, `ZeroToMany`, `OneToMany`) |
 | `semanticId` | value of the last key of the semantic id |
+| `conceptDescription` | the concept description referenced by `semanticId`, flattened: `id`, `idShort`, `description`, `displayName` and from its IEC 61360 data specification `preferredName`, `shortName`, `definition`, `unit`, `symbol`, `dataType`, `valueFormat` (texts in the preferred language); `null` if there is none |
 | `children` | elements below: submodel elements, collection/list values, entity statements, annotations |
 | `parent`, `submodel` | the parent element and the enclosing submodel |
 | any other key | the raw AAS JSON field, e.g. `valueType`, `value`, `administration` |
@@ -193,9 +196,11 @@ A question lives in `questions/<anything>.json`. Start from
 
 | key | meaning |
 |---|---|
+| `version` | shared version of all questions and views (see [Versions](#versions)) |
 | `id` | unique id of the question (the modeling error) |
 | `title` | one sentence describing the error |
 | `Candidate` | element type to examine; every element of this type is a candidate |
+| `Requires` | optional list of selectors that must yield a value, e.g. `["$.conceptDescription.unit"]`; other elements are no candidates |
 | `Activation` | formula combining all subquestion answers into a score |
 | `questions` | the subquestions |
 | `questions[].id` | short id, referenced in the formula as `#<id>`; letters, digits and `_` |
@@ -285,11 +290,44 @@ be selected".
 4. A run on the template plus `aaslint rescore runs/<id> --table` shows how each
    candidate scores and which term drives the score.
 
+## Versions
+
+All files in `questions/` and `views/` form **one set with one version**. Each
+file carries it as header right after `$schema`:
+
+```json
+{
+  "$schema": "../schemas/question.schema.json",
+  "version": "0.1.0",
+  "id": "...",
+```
+
+Every run log records it: `corpus_version` in `summary.json`, the stdout
+report and the bench `report.json`, plus `question_set_version` and
+`view_version` next to every result. So a score can always be traced back to
+the exact questions and views that produced it.
+
+**As a contributor you do not change the version.** A new file gets the
+current version (copy the header from any other file); a changed file keeps
+it. `aaslint check` fails if files carry different versions.
+
+The version is bumped only when the question and view set is released, by the
+release pipeline:
+
+```bash
+aaslint set-version 0.2.0   # release pipelines only
+```
+
+The release uses semantic versioning: a new patch version for wording fixes, a
+minor version for new or changed subquestions, views or formulas, a major
+version when existing results are no longer comparable.
+
 ## Checklist and common mistakes
 
 Before you open a pull request:
 
 - [ ] `aaslint check` reports 0 errors
+- [ ] new files carry the current version header; the version itself is not bumped (that is done by the release pipeline)
 - [ ] `aaslint view` on a typical candidate shows exactly what the instructions talk about
 - [ ] the formula references every subquestion and is tuned with `rescore` on a real run
 - [ ] a known positive and a known negative example score as expected

@@ -1,0 +1,20 @@
+{
+  "$schema": "../schemas/view.schema.json",
+  "version": "0.1.0",
+  "id": "description-and-concept",
+  "title": "Element description and concept description",
+  "elementtype": [
+    "SubmodelElement"
+  ],
+  "Filetype": "json",
+  "pattern": {
+    "element": {
+      "description": "$.description"
+    },
+    "concept": {
+      "preferredName": "$.conceptDescription.preferredName",
+      "definition": "$.conceptDescription.definition",
+      "description": "$.conceptDescription.description"
+    }
+  }
+}

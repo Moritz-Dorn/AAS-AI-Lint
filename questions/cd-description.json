@@ -1,0 +1,59 @@
+{
+  "$schema": "../schemas/question.schema.json",
+  "version": "0.1.0",
+  "id": "semantic.concept-description-to-description",
+  "title": "The description of the element does not match the definition of its concept description",
+  "Candidate": "SubmodelElement",
+  "Requires": [
+    "$.description",
+    "$.conceptDescription"
+  ],
+  "Activation": "(#1.false + #2 + #3) / 3",
+  "questions": [
+    {
+      "id": "1",
+      "name": "same concept",
+      "view": "description-and-concept",
+      "question": {
+        "same_concept": {
+          "type": "noul",
+          "instructions": "The concept is given by concept.preferredName and concept.definition (or concept.description if there is no definition). Do element.description and the concept denote the same concept? Paraphrases and synonyms count as the same concept.",
+          "criteria": {
+            "true": "Both describe the same concept, possibly in other words.",
+            "false": "They describe different concepts, or the terms used denote a different concept."
+          }
+        }
+      }
+    },
+    {
+      "id": "2",
+      "name": "contradiction or negation",
+      "view": "description-and-concept",
+      "question": {
+        "contradicts": {
+          "type": "noul",
+          "instructions": "The concept is given by concept.preferredName and concept.definition (or concept.description if there is no definition). Does element.description contradict the concept, negate it or state its opposite?",
+          "criteria": {
+            "true": "element.description says something that cannot be true at the same time as the concept, e.g. 'not watertight' for 'waterproof'.",
+            "false": "element.description is compatible with the concept."
+          }
+        }
+      }
+    },
+    {
+      "id": "3",
+      "name": "omission or partial overlap",
+      "view": "description-and-concept",
+      "question": {
+        "incomplete": {
+          "type": "noul",
+          "instructions": "The concept is given by concept.preferredName and concept.definition (or concept.description if there is no definition). Does element.description leave out a defining part of the concept, or cover only part of it?",
+          "criteria": {
+            "true": "A part that defines the concept is missing in element.description, or it only partly overlaps with the concept.",
+            "false": "element.description covers all defining parts of the concept."
+          }
+        }
+      }
+    }
+  ]
+}

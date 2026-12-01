@@ -1,5 +1,6 @@
 {
     "$schema": "../schemas/question.schema.json",
+    "version": "0.1.0",
     "id": "enum.collection-of-alternatives",
     "title": "The SubmodelElementCollection, should have been modeled as enum",
     "Candidate": "SubmodelElementCollection",

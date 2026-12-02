@@ -217,10 +217,8 @@ def check_questions(
     return findings
 
 
-def check_versions(questions_dir: Path, views_dir: Path, tag: str | None = None) -> list[Finding]:
-    """All question and view files must share one version header."""
-    from .versioning import summarize
-
+def _versions(questions_dir: Path, views_dir: Path, tag: str | None) -> dict[str, str | None]:
+    """Version header per loaded question/view file (unreadable files skipped)."""
     versions: dict[str, str | None] = {}
     for d in (questions_dir, views_dir):
         for path in (cf.path for cf in corpus_files(d, tag)):
@@ -230,6 +228,14 @@ def check_versions(questions_dir: Path, views_dir: Path, tag: str | None = None)
                 continue  # reported elsewhere
             if isinstance(doc, dict):
                 versions[str(path)] = doc.get("version")
+    return versions
+
+
+def check_versions(questions_dir: Path, views_dir: Path, tag: str | None = None) -> list[Finding]:
+    """All question and view files must share one version header."""
+    from .versioning import summarize
+
+    versions = _versions(questions_dir, views_dir, tag)
     if not versions:
         return []
     summary = summarize(versions)
@@ -242,6 +248,15 @@ def check_versions(questions_dir: Path, views_dir: Path, tag: str | None = None)
     return [Finding("error", f"{questions_dir} + {views_dir}",
                     "all questions and views must share one version (new files and "
                     f"test variants keep the current version); found {detail}")]
+
+
+def corpus_info(questions_dir: Path, views_dir: Path, tag: str | None = None) -> dict[str, Any]:
+    """Shared version of the files checked and the test tags present."""
+    from .versioning import summarize
+
+    versions = _versions(questions_dir, views_dir, tag)
+    return {"version": summarize(versions)["version"] if versions else None,
+            "tag": tag, "tags": known_tags(questions_dir, views_dir)}
 
 
 def check(
@@ -293,7 +308,8 @@ def main(argv: list[str]) -> int:
     errors = sum(f.level == "error" for f in findings)
     warnings = sum(f.level == "warning" for f in findings)
     if args.json:
-        print(json.dumps({"errors": errors, "warnings": warnings,
+        info = corpus_info(Path(args.questions_dir), Path(args.views_dir), args.tag)
+        print(json.dumps({**info, "errors": errors, "warnings": warnings,
                           "findings": [asdict(f) for f in findings]}, indent=2))
     else:
         for f in findings:

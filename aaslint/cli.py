@@ -523,6 +523,10 @@ def _print_default_report(
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else list(argv)
+    if argv[:1] == ["gui"]:
+        from .gui.server import main as gui_main
+
+        return gui_main(argv[1:])
     if argv[:1] == ["rescore"]:
         from .rescore import main as rescore_main
 

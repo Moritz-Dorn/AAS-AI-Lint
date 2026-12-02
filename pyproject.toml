@@ -20,3 +20,6 @@ aaslint = "aaslint.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["aaslint*"]
+
+[tool.setuptools.package-data]
+"aaslint.gui" = ["static/*", "static/tabs/*"]

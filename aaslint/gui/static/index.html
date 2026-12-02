@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>aaslint</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">aaslint</span>
+    <div class="status" id="status">
+      <span class="pill" id="st-version" title="Version der Fragen und Views">Version …</span>
+      <label class="pill" title="Mit Tag werden test-&lt;tag&gt;-*.json statt der Originale geladen">
+        Tag
+        <select id="st-tag"><option value="">Release</option></select>
+      </label>
+      <span class="pill muted" id="st-check" title="aaslint check"></span>
+      <span class="pill muted" id="st-decider" title="Decider (Tab Decider)">Decider: nicht eingestellt</span>
+      <span class="pill muted" id="st-job" title="Laufender Run">kein Run aktiv</span>
+    </div>
+  </header>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+  <main id="main"></main>
+</body>
+</html>

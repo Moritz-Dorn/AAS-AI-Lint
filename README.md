@@ -121,6 +121,7 @@ Commands at a glance:
 | `aaslint bench benchmarks/<name>.json` | apply the question sets to a labelled dataset and report metrics | with `--decider-url` |
 | `aaslint runs` | list stored runs with tag, questions/views id and decider | no |
 | `aaslint compare RUN_A RUN_B` | what changed between two runs and how the scores moved | no |
+| `aaslint gui [--port 8765] [--open]` | local web interface on 127.0.0.1 (work in progress: run list so far) | – |
 | `aaslint set-version X.Y.Z` | **release pipelines only:** set the shared version header of all questions and views | no |
 
 All questions and views share **one version**, written as `"version"` header in

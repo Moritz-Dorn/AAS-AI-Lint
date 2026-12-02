@@ -20,12 +20,13 @@ from pathlib import Path
 from typing import Any
 
 from .activation import ActivationError, compile_activation
+from .corpus import CorpusFile, corpus_files, known_tags, malformed_test_files
 from .views import View, ViewError, load_view, pattern_problems, type_matches
 
 
 @dataclass(frozen=True)
 class Finding:
-    level: str  # "error" | "warning"
+    level: str  # "error" | "warning" | "info"
     file: str
     message: str
 
@@ -81,13 +82,31 @@ def _short(err) -> str:
     return err.message
 
 
-def check_views(views_dir: Path, schemas_dir: Path) -> tuple[dict[str, View], list[Finding]]:
+def _variant_id_findings(cf: CorpusFile, new_id: Any, file: str) -> list[Finding]:
+    """A variant replaces its original and must keep the original's id."""
+    if cf.replaces is None:
+        return []
+    try:
+        original = json.loads(cf.replaces.read_text(encoding="utf-8")).get("id")
+    except (OSError, json.JSONDecodeError, AttributeError):
+        return []
+    if original != new_id:
+        return [Finding("error", file,
+                        f"a test variant must keep the id of {cf.replaces.name} "
+                        f"({original!r}), found {new_id!r}")]
+    return []
+
+
+def check_views(
+    views_dir: Path, schemas_dir: Path, tag: str | None = None
+) -> tuple[dict[str, View], list[Finding]]:
     findings: list[Finding] = []
     views: dict[str, View] = {}
-    paths = sorted(views_dir.glob("*.json"))
-    if not paths:
+    files = corpus_files(views_dir, tag)
+    if not files:
         findings.append(Finding("warning", str(views_dir), "no view files (*.json) found"))
-    for path in paths:
+    for cf in files:
+        path = cf.path
         file = str(path)
         doc = _read_json(path, findings)
         if doc is None:
@@ -100,25 +119,29 @@ def check_views(views_dir: Path, schemas_dir: Path) -> tuple[dict[str, View], li
             continue
         for problem in pattern_problems(view.pattern):
             findings.append(Finding("error", file, problem))
+        findings += _variant_id_findings(cf, view.id, file)
         if view.id in views:
             findings.append(Finding("error", file, f"duplicate view id {view.id!r}"))
             continue
-        if path.stem != view.id:
+        if Path(cf.name).stem != view.id:
+            prefix = f"test-{cf.tag}-" if cf.tag else ""
             findings.append(Finding(
-                "warning", file, f"file name should match the view id ({view.id}.json)"))
+                "warning", file,
+                f"file name should match the view id ({prefix}{view.id}.json)"))
         views[view.id] = view
     return views, findings
 
 
 def check_questions(
-    questions_dir: Path, schemas_dir: Path, views: dict[str, View]
+    questions_dir: Path, schemas_dir: Path, views: dict[str, View], tag: str | None = None
 ) -> list[Finding]:
     findings: list[Finding] = []
     seen_ids: set[str] = set()
-    paths = sorted(questions_dir.glob("*.json"))
-    if not paths:
+    files = corpus_files(questions_dir, tag)
+    if not files:
         findings.append(Finding("warning", str(questions_dir), "no question files (*.json) found"))
-    for path in paths:
+    for cf in files:
+        path = cf.path
         file = str(path)
         doc = _read_json(path, findings)
         if doc is None:
@@ -128,6 +151,7 @@ def check_questions(
             continue
 
         qid = doc.get("id")
+        findings += _variant_id_findings(cf, qid, file)
         if qid in seen_ids:
             findings.append(Finding("error", file, f"duplicate question id {qid!r}"))
         seen_ids.add(qid)
@@ -193,13 +217,13 @@ def check_questions(
     return findings
 
 
-def check_versions(questions_dir: Path, views_dir: Path) -> list[Finding]:
+def check_versions(questions_dir: Path, views_dir: Path, tag: str | None = None) -> list[Finding]:
     """All question and view files must share one version header."""
     from .versioning import summarize
 
     versions: dict[str, str | None] = {}
     for d in (questions_dir, views_dir):
-        for path in sorted(d.glob("*.json")):
+        for path in (cf.path for cf in corpus_files(d, tag)):
             try:
                 doc = json.loads(path.read_text(encoding="utf-8"))
             except (OSError, json.JSONDecodeError):
@@ -216,14 +240,32 @@ def check_versions(questions_dir: Path, views_dir: Path) -> list[Finding]:
         by_version.setdefault(v or "(none)", []).append(Path(name).name)
     detail = "; ".join(f"{v}: {', '.join(sorted(n))}" for v, n in sorted(by_version.items()))
     return [Finding("error", f"{questions_dir} + {views_dir}",
-                    "all questions and views must share one version "
-                    f"(use 'aaslint set-version X.Y.Z'); found {detail}")]
+                    "all questions and views must share one version (new files and "
+                    f"test variants keep the current version); found {detail}")]
 
 
-def check(questions_dir: Path, views_dir: Path, schemas_dir: Path) -> list[Finding]:
-    views, findings = check_views(views_dir, schemas_dir)
-    findings += check_questions(questions_dir, schemas_dir, views)
-    return findings + check_versions(questions_dir, views_dir)
+def check(
+    questions_dir: Path, views_dir: Path, schemas_dir: Path, tag: str | None = None
+) -> list[Finding]:
+    findings: list[Finding] = []
+    for d in (questions_dir, views_dir):
+        for path in malformed_test_files(d):
+            findings.append(Finding(
+                "error", str(path),
+                "test variants must be named test-<tag>-<file name>.json, "
+                "tag = letters, digits and '_'"))
+    views, view_findings = check_views(views_dir, schemas_dir, tag)
+    findings += view_findings
+    findings += check_questions(questions_dir, schemas_dir, views, tag)
+    findings += check_versions(questions_dir, views_dir, tag)
+    if tag is None:
+        tags = known_tags(questions_dir, views_dir)
+        if tags:
+            listed = ", ".join(f"{t} ({n} file{'s' * (n != 1)})" for t, n in sorted(tags.items()))
+            findings.append(Finding(
+                "info", f"{questions_dir} + {views_dir}",
+                f"test variants present (not checked, use --tag): {listed}"))
+    return findings
 
 
 def main(argv: list[str]) -> int:
@@ -234,12 +276,22 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--questions-dir", default="questions")
     parser.add_argument("--views-dir", default="views")
     parser.add_argument("--schemas-dir", default="schemas")
+    parser.add_argument("--tag", default=None,
+                        help="Check the released files combined with the test variants test-<tag>-*.json")
     parser.add_argument("--json", action="store_true", help="Print findings as JSON")
     args = parser.parse_args(argv)
 
-    findings = check(Path(args.questions_dir), Path(args.views_dir), Path(args.schemas_dir))
+    from .corpus import TagError, validate_tag
+
+    try:
+        validate_tag(args.tag, Path(args.questions_dir), Path(args.views_dir))
+    except TagError as ex:
+        print(f"aaslint check: {ex}", file=sys.stderr)
+        return 2
+    findings = check(Path(args.questions_dir), Path(args.views_dir), Path(args.schemas_dir),
+                     args.tag)
     errors = sum(f.level == "error" for f in findings)
-    warnings = len(findings) - errors
+    warnings = sum(f.level == "warning" for f in findings)
     if args.json:
         print(json.dumps({"errors": errors, "warnings": warnings,
                           "findings": [asdict(f) for f in findings]}, indent=2))

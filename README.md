@@ -119,11 +119,20 @@ Commands at a glance:
 | `aaslint view model.json [element [view-id]]` | list elements, list applicable views, render a view | no |
 | `aaslint rescore runs/<run_id>` | re-evaluate Activation formulas on a stored run | no |
 | `aaslint bench benchmarks/<name>.json` | apply the question sets to a labelled dataset and report metrics | with `--decider-url` |
+| `aaslint runs` | list stored runs with tag, questions/views id and decider | no |
+| `aaslint compare RUN_A RUN_B` | what changed between two runs and how the scores moved | no |
 | `aaslint set-version X.Y.Z` | **release pipelines only:** set the shared version header of all questions and views | no |
 
 All questions and views share **one version**, written as `"version"` header in
 every file and recorded in every run log (`corpus_version`, plus the version of
 each question set and view used). `aaslint check` reports files that differ.
+
+**Trying a variant of a question or view** without touching the released
+files: copy it to `test-<tag>-<file name>.json` next to the original, edit the
+copy and add `--tag <tag>` to `aaslint`, `check`, `view`, `rescore` or `bench`.
+Runs are then named `…-<tag>` and record `corpus_id` `0.1.0+test.<tag>` and the
+files actually loaded; compare two runs with `aaslint compare`. Details:
+[docs/writing-questions-and-views.md](docs/writing-questions-and-views.md#trying-a-variant).
 
 > **`aaslint set-version` is meant for release pipelines, not for users.** The
 > version is bumped once per release of the question and view set. When you add

@@ -116,7 +116,10 @@ def test_bench_with_decider_reports_metrics_and_artifacts(bench_repo, capsys):
         == "BAD_min_voltage"
     saved = json.loads((run_dir / "report.json").read_text(encoding="utf-8"))
     fp = saved["question_sets"]["semantic.description-to-id-short"]
-    assert fp["file"] == "description-id-short.json"
+    assert saved["run"]["files"]["questions"]["semantic.description-to-id-short"] \
+        == "description-id-short.json"
+    assert saved["run"]["corpus_id"].startswith("0.1.0")
+    assert saved["benchmark_role"] == "dev"
     assert len(fp["sha256"]) == 16
     assert set(fp["views"]) == {"description-and-id-short"}
     assert "commit" in saved["git"]

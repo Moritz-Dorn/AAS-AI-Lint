@@ -41,6 +41,7 @@ class View:
     filetype: str
     pattern: dict[str, Any]
     version: str | None = None
+    source: str | None = None  # file name the view was loaded from
 
 
 def load_view(path: str | Path) -> View:
@@ -59,7 +60,7 @@ def load_view(path: str | Path) -> View:
     if not isinstance(types, list) or not types:
         raise ViewError(f"{path}: elementtype must be a non-empty list")
     return View(data["id"], data["title"], tuple(types), data["Filetype"],
-                data["pattern"], data.get("version"))
+                data["pattern"], data.get("version"), Path(path).name)
 
 
 def build_view(model: AasModel, element_id: str, view: View | str | Path) -> dict:

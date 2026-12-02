@@ -12,6 +12,7 @@ No Python is needed.
 - [Activation formulas](#activation-formulas)
 - [Worked example: `enum.json`](#worked-example-enumjson)
 - [Versions](#versions)
+- [Trying a variant](#trying-a-variant)
 - [Checklist and common mistakes](#checklist-and-common-mistakes)
 - [For Python developers: decider backends](#for-python-developers-decider-backends)
 
@@ -48,6 +49,7 @@ expensive:
 
 | step | command | needs decider |
 |---|---|---|
+| 0. (changing an existing question) work on a copy `test-<tag>-<file>.json` | `--tag <tag>` on every command | – |
 | 1. find a good example element | `aaslint view model.json` | no |
 | 2. write the view, look at the state | `aaslint view model.json <element> <view-id>` | no |
 | 3. write the question | `aaslint check` | no |
@@ -321,6 +323,56 @@ aaslint set-version 0.2.0   # release pipelines only
 The release uses semantic versioning: a new patch version for wording fixes, a
 minor version for new or changed subquestions, views or formulas, a major
 version when existing results are no longer comparable.
+
+## Trying a variant
+
+To try a different wording, formula or view **without changing the released
+files**, put a copy next to the original named `test-<tag>-<file name>`:
+
+```bash
+cp questions/cd-unit.json questions/test-scale-cd-unit.json
+cp views/unit-and-concept.json views/test-scale-unit-and-concept.json   # if needed
+# edit the copies; keep their id and version header
+```
+
+- Without a tag, every command uses the released files and ignores all
+  `test-*` files.
+- With `--tag scale`, every file that has a `test-scale-` copy is replaced by it;
+  a `test-scale-` file without original adds a question or view for that tag
+  only. Other tags are ignored.
+- `<tag>` consists of letters, digits and `_`.
+- `aaslint check` lists the tags it finds; `aaslint check --tag scale` checks
+  the combined set (a variant must keep the original's `id`).
+
+Run both and compare:
+
+```bash
+aaslint model.json --run                          # released questions
+aaslint model.json --run --tag scale              # the variant
+aaslint runs                                      # list runs
+aaslint compare runs/<released run> runs/<…-scale>
+```
+
+Each run records its identity in `summary.json` / `report.json` under `run`:
+the `tag`, a `corpus_id` (`0.1.0` for the released files, `0.1.0+test.scale`
+for the variant, `+modified` / `.modified` if released files differ from git),
+the file each question set and view was loaded from, and fingerprints of their
+content. Run folders get the tag as suffix.
+
+`aaslint compare` shows what changed between the two runs (instructions,
+criteria, subquestions, formulas, views) and the score of every candidate in
+both runs, largest changes first; for bench runs also the metrics per check
+side by side.
+
+Compare variants on **dev data**: unlabelled submodel templates or a benchmark
+with `"role": "dev"`. `compare` refuses two runs of a benchmark with
+`"role": "test"` (the evaluation dataset), because picking the variant with the
+better test-set numbers is tuning on the test set; `--allow-test-set` overrides
+this and marks the output.
+
+When a variant is chosen, it replaces the original
+(`mv questions/test-scale-cd-unit.json questions/cd-unit.json`); the release
+pipeline then bumps the version.
 
 ## Checklist and common mistakes
 

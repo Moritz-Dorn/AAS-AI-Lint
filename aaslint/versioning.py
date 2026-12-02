@@ -23,9 +23,11 @@ _SCHEMA_LINE = re.compile(r'^(\s*)"\$schema"\s*:\s*"[^"]*"\s*,\s*$', re.M)
 
 
 def corpus_files(questions_dir: Path, views_dir: Path) -> list[Path]:
+    """Released question/view files and templates; test variants are excluded."""
     files: list[Path] = []
     for d in (questions_dir, views_dir):
-        files += sorted(d.glob("*.json")) + sorted(d.glob("*.json.template"))
+        files += [p for p in sorted(d.glob("*.json")) + sorted(d.glob("*.json.template"))
+                  if not p.name.startswith("test-")]
     return files
 
 
@@ -50,6 +52,90 @@ def corpus_version(questions: Iterable[dict[str, Any]], views: Iterable[Any]) ->
     for v in views:
         versions[f"views/{v.id}.json"] = v.version
     return summarize(versions)
+
+
+def _digest(obj: Any) -> str:
+    import hashlib
+
+    data = json.dumps(obj, sort_keys=True, ensure_ascii=False).encode()
+    return hashlib.sha256(data).hexdigest()[:16]
+
+
+def git_state(*directories: Path) -> dict[str, Any]:
+    """Commit and whether released files in ``directories`` differ from HEAD
+    (test variants ``test-*`` do not count)."""
+    import subprocess
+
+    def git(*args: str) -> str | None:
+        try:
+            return subprocess.run(["git", *args], capture_output=True, text=True,
+                                  check=True).stdout
+        except (OSError, subprocess.CalledProcessError):
+            return None
+
+    commit = git("rev-parse", "HEAD")
+    status = git("status", "--porcelain", "--", *map(str, directories))
+    modified = None
+    if status is not None:
+        changed = [line[3:].strip() for line in status.splitlines() if line.strip()]
+        modified = any(not Path(c.split(" -> ")[-1]).name.startswith("test-")
+                       for c in changed)
+    return {"commit": commit.strip() if commit else None, "released_files_modified": modified}
+
+
+def run_identity(
+    questions: list[dict[str, Any]],
+    views: dict[str, Any],
+    tag: str | None,
+    questions_dir: Path,
+    views_dir: Path,
+) -> dict[str, Any]:
+    """Everything needed to tell later which questions and views a run used.
+
+    ``corpus_id`` is the shared version plus semver build metadata:
+    ``0.1.0`` (released files), ``0.1.0+test.<tag>`` (a test variant) and
+    ``.modified`` / ``+modified`` if released files differ from git HEAD.
+    """
+    corpus = corpus_version(questions, views.values())
+    git = git_state(questions_dir, views_dir)
+    build = []
+    if tag:
+        build += ["test", tag]
+    if git["released_files_modified"]:
+        build.append("modified")
+    version = corpus["version"] or "unknown"
+    corpus_id = version + ("+" + ".".join(build) if build else "")
+
+    files = {
+        "questions": {str(q.get("id")): q.get("__file__") for q in questions},
+        "views": {vid: v.source for vid, v in views.items()},
+    }
+    variants = sorted(
+        [f"questions/{q['__file__']}" for q in questions
+         if str(q.get("__file__", "")).startswith("test-")]
+        + [f"views/{v.source}" for v in views.values()
+           if (v.source or "").startswith("test-")])
+
+    fingerprints = {}
+    for q in questions:
+        clean = {k: v for k, v in q.items() if not k.startswith("__")}
+        used = {}
+        for sub in q.get("questions", []):
+            view = views.get(sub.get("view"))
+            if view is not None:
+                used[view.id] = _digest([view.id, view.elementtype, view.pattern, view.version])
+        fingerprints[str(q.get("id"))] = {"sha256": _digest(clean), "views": used}
+
+    return {
+        "tag": tag,
+        "corpus_id": corpus_id,
+        "corpus_version": corpus["version"],
+        "corpus_problem": corpus["problem"],
+        "variants": variants,
+        "files": files,
+        "fingerprints": fingerprints,
+        "git": git,
+    }
 
 
 def _top_level_indent(text: str) -> str:

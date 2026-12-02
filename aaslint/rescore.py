@@ -28,9 +28,11 @@ def _load_run(run_dir: Path) -> dict[str, list[dict[str, Any]]]:
     return by_set
 
 
-def _load_question_sets(questions_dir: Path) -> dict[str, dict[str, Any]]:
+def _load_question_sets(questions_dir: Path, tag: str | None = None) -> dict[str, dict[str, Any]]:
+    from .corpus import corpus_files
+
     out: dict[str, dict[str, Any]] = {}
-    for path in sorted(questions_dir.glob("*.json")):
+    for path in (cf.path for cf in corpus_files(questions_dir, tag)):
         try:
             with open(path, encoding="utf-8") as fh:
                 doc = json.load(fh)
@@ -74,6 +76,7 @@ def rescore(
     questions_dir: Path,
     activation: str | None = None,
     question_set: str | None = None,
+    tag: str | None = None,
 ) -> tuple[list[dict[str, Any]], list[str]]:
     warnings: list[str] = []
     run = _load_run(run_dir)
@@ -92,7 +95,7 @@ def rescore(
             f"contains several question sets ({', '.join(run)})"
         )
 
-    current = _load_question_sets(questions_dir)
+    current = _load_question_sets(questions_dir, tag)
     results: list[dict[str, Any]] = []
     for qset_id, qruns in run.items():
         asked = _asked_subquestions(qruns)
@@ -170,12 +173,21 @@ def main(argv: list[str]) -> int:
                         help="Try this formula instead of the one in the question file")
     parser.add_argument("--question-set", default=None,
                         help="Only rescore this question set id")
+    parser.add_argument("--tag", default=None,
+                        help="Use the test variant questions test-<tag>-*.json")
     parser.add_argument("--table", action="store_true",
                         help="Print a ranked table instead of JSON")
     args = parser.parse_args(argv)
 
+    from .corpus import TagError, validate_tag
+
+    try:
+        validate_tag(args.tag, Path(args.questions_dir))
+    except TagError as ex:
+        print(f"aaslint rescore: {ex}", file=sys.stderr)
+        return 2
     results, warnings = rescore(Path(args.run_dir), Path(args.questions_dir),
-                                args.activation, args.question_set)
+                                args.activation, args.question_set, args.tag)
     if args.table:
         _print_table(results)
         for w in warnings:

@@ -124,6 +124,9 @@ only**:
    run on the dataset and are not tuned afterwards.
 3. Improvements (rewording, other formulas, `p(...)` instead of certainties)
    are developed on other data: own cases and real IDTA submodel templates.
+   The benchmark file has `"role": "test"`, so `aaslint compare` refuses to
+   compare two variants on it (`--allow-test-set` overrides, marked in the
+   output).
 4. Each new version of a question set is measured once and reported next to
    the earlier results, together with the decider model.
 5. A larger or different decider model on unchanged questions is a separate

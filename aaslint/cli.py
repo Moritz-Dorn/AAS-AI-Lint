@@ -13,8 +13,9 @@ from typing import Any
 
 from .activation import Activation, ActivationError, compile_activation
 from .decider import Answer, Decider, DeciderUnavailable, create_decider
+from .corpus import TagError, corpus_files, validate_tag
 from .model import AasModel, ElementNode
-from .versioning import corpus_version
+from .versioning import corpus_version, run_identity
 from .views import View, ViewError, build_view, has_value, load_view, type_matches
 
 
@@ -84,10 +85,14 @@ def _all_nodes(model: AasModel) -> list[ElementNode]:
     return out
 
 
-def _load_views(views_dir: Path) -> tuple[dict[str, View], list[str]]:
+def _load_views(
+    views_dir: Path, tag: str | None = None
+) -> tuple[dict[str, View], list[str]]:
+    """Released views, or with ``tag`` the views of that test variant."""
     index: dict[str, View] = {}
     warnings: list[str] = []
-    for path in sorted(views_dir.glob("*.json")):
+    for cf in corpus_files(views_dir, tag):
+        path = cf.path
         try:
             view = load_view(path)
         except ViewError as ex:
@@ -103,10 +108,18 @@ def _load_views(views_dir: Path) -> tuple[dict[str, View], list[str]]:
     return index, warnings
 
 
-def _load_questions(questions_dir: Path) -> tuple[list[dict[str, Any]], list[str]]:
+def _load_questions(
+    questions_dir: Path, tag: str | None = None
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Released question sets, or with ``tag`` those of that test variant.
+
+    Each dict gets ``__file__`` (the file actually loaded) and
+    ``__replaces__`` (the released file a variant replaces, else None).
+    """
     docs: list[dict[str, Any]] = []
     warnings: list[str] = []
-    for path in sorted(questions_dir.glob("*.json")):
+    for cf in corpus_files(questions_dir, tag):
+        path = cf.path
         try:
             with open(path, encoding="utf-8") as fh:
                 doc = json.load(fh)
@@ -114,6 +127,7 @@ def _load_questions(questions_dir: Path) -> tuple[list[dict[str, Any]], list[str
             warnings.append(f"invalid question '{path.name}': {ex}")
             continue
         doc["__file__"] = path.name
+        doc["__replaces__"] = cf.replaces.name if cf.replaces else None
         docs.append(doc)
     return docs, warnings
 
@@ -365,8 +379,10 @@ def _write_run_artifacts(
     warnings: list[str],
     decider_info: dict[str, Any] | None,
     corpus: dict[str, Any],
+    identity: dict[str, Any],
 ) -> Path:
-    run_id = datetime.now().strftime("%Y%m%d-%H%M%S")
+    now = datetime.now()
+    run_id = now.strftime("%Y%m%d-%H%M%S") + (f"-{identity['tag']}" if identity["tag"] else "")
     run_dir = runs_dir / run_id
     candidates_dir = run_dir / "candidates"
     candidates_dir.mkdir(parents=True, exist_ok=False)
@@ -410,10 +426,19 @@ def _write_run_artifacts(
         qdir.mkdir(parents=True, exist_ok=True)
         with open(qdir / f"{_safe_segment(qrun.candidate_id)}.json", "w",
                   encoding="utf-8") as fh:
-            json.dump(_question_run_payload(qrun, with_state=True), fh,
+            json.dump({"corpus_id": identity["corpus_id"], "tag": identity["tag"],
+                       **_question_run_payload(qrun, with_state=True)}, fh,
                       indent=2, ensure_ascii=False)
 
     summary = {
+        "run": {
+            "id": run_id,
+            "kind": "lint",
+            "created": now.isoformat(timespec="seconds"),
+            **identity,
+            "decider": decider_info,
+            "input": str(aas_file),
+        },
         "aas_file": str(aas_file),
         "corpus_version": corpus["version"],
         "corpus": corpus,
@@ -457,6 +482,7 @@ def _print_default_report(
     warnings: list[str],
     decider_info: dict[str, Any] | None,
     corpus: dict[str, Any],
+    identity: dict[str, Any],
 ):
     generated_views = sum(len(e.generated_views) for e in element_runs)
     view_usages = sum(
@@ -477,6 +503,9 @@ def _print_default_report(
     report = {
         "file": str(aas_file),
         "corpus_version": corpus["version"],
+        "corpus_id": identity["corpus_id"],
+        "tag": identity["tag"],
+        "variants": identity["variants"],
         "elements_with_views": len(element_runs),
         "generated_views": generated_views,
         "view_usages": view_usages,
@@ -498,6 +527,14 @@ def main(argv: list[str] | None = None) -> int:
         from .rescore import main as rescore_main
 
         return rescore_main(argv[1:])
+    if argv[:1] == ["runs"]:
+        from .runs import main as runs_main
+
+        return runs_main(argv[1:])
+    if argv[:1] == ["compare"]:
+        from .compare import main as compare_main
+
+        return compare_main(argv[1:])
     if argv[:1] == ["set-version"]:
         from .versioning import main as set_version_main
 
@@ -550,6 +587,11 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     parser.add_argument(
+        "--tag",
+        default=None,
+        help="Use the test variants test-<tag>-*.json instead of the released files",
+    )
+    parser.add_argument(
         "--question-set",
         action="append",
         metavar="ID",
@@ -596,9 +638,15 @@ def main(argv: list[str] | None = None) -> int:
     views_dir = Path(args.views_dir)
     runs_dir = Path(args.runs_dir)
 
+    try:
+        validate_tag(args.tag, questions_dir, views_dir)
+    except TagError as ex:
+        print(f"aaslint: {ex}", file=sys.stderr)
+        return 2
+
     model = AasModel.load(aas_file, lang=args.lang)
-    views, view_warnings = _load_views(views_dir)
-    questions, question_warnings = _load_questions(questions_dir)
+    views, view_warnings = _load_views(views_dir, args.tag)
+    questions, question_warnings = _load_questions(questions_dir, args.tag)
     if args.question_set:
         known = {str(q.get("id")) for q in questions}
         unknown = [q for q in args.question_set if q not in known]
@@ -617,6 +665,7 @@ def main(argv: list[str] | None = None) -> int:
     corpus = corpus_version(questions, views.values())
     if corpus["problem"]:
         warnings.append(f"questions/views version: {corpus['problem']}")
+    identity = run_identity(questions, views, args.tag, questions_dir, views_dir)
 
     decider_info = None
     if args.decider_url:
@@ -653,12 +702,13 @@ def main(argv: list[str] | None = None) -> int:
             warnings=warnings,
             decider_info=decider_info,
             corpus=corpus,
+            identity=identity,
         )
         print(f"Run artifacts written to: {run_dir}")
     else:
         _print_default_report(
             aas_file, model, element_runs, question_runs, warnings, decider_info,
-            corpus,
+            corpus, identity,
         )
 
     return 0

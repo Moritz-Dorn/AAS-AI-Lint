@@ -67,6 +67,9 @@ def load_benchmark(path: Path) -> dict[str, Any]:
     bench.setdefault("negative", "expected")
     bench.setdefault("exclude", [])
     bench.setdefault("threshold", 0.5)
+    bench.setdefault("role", "dev")
+    if bench["role"] not in ("dev", "test"):
+        raise SystemExit(f"aaslint bench: {path}: role must be 'dev' or 'test'")
     bench["root_path"] = (path.parent / bench["root"]).resolve()
     return bench
 
@@ -198,7 +201,7 @@ def _fmt(value: Any) -> str:
 
 
 def print_table(rep: dict[str, Any]) -> None:
-    print(f"benchmark {rep['benchmark']}, questions/views version {rep.get('corpus_version')}")
+    print(f"benchmark {rep['benchmark']}, questions/views {rep.get('corpus_id')}")
     print(f"{'check':38s} {'pos':>4s} {'neg':>4s} {'fail':>4s} {'AUC':>5s} "
           f"{'bal.acc':>7s} {'recall':>6s} {'FPR':>5s}")
     for check, m in rep["checks"].items():
@@ -220,6 +223,8 @@ def _write(run_dir: Path, cases: list[Case], rep: dict[str, Any],
         with open(target, "w", encoding="utf-8") as fh:
             json.dump({
                 "corpus_version": meta.get("corpus_version"),
+                "corpus_id": meta["run"]["corpus_id"],
+                "tag": meta["run"]["tag"],
                 "check": c.check, "label": c.label, "positive": c.positive,
                 "case": c.name, "category": c.category, "model": str(c.path),
                 "score": c.score, "candidates": c.candidates, "error": c.error,
@@ -227,49 +232,6 @@ def _write(run_dir: Path, cases: list[Case], rep: dict[str, Any],
             }, fh, indent=2, ensure_ascii=False)
     with open(run_dir / "report.json", "w", encoding="utf-8") as fh:
         json.dump({**meta, "warnings": warnings, **rep}, fh, indent=2, ensure_ascii=False)
-
-
-def _git_state() -> dict[str, Any]:
-    import subprocess
-
-    def git(*args: str) -> str | None:
-        try:
-            return subprocess.run(["git", *args], capture_output=True, text=True,
-                                  check=True).stdout.strip()
-        except (OSError, subprocess.CalledProcessError):
-            return None
-
-    commit = git("rev-parse", "HEAD")
-    dirty = git("status", "--porcelain", "--", "questions", "views", "benchmarks")
-    return {"commit": commit, "questions_or_views_modified": bool(dirty) if dirty is not None else None}
-
-
-def _fingerprints(bench: dict[str, Any], questions: list[dict[str, Any]],
-                  checks: list[str], views_dir: Path) -> dict[str, Any]:
-    """sha256 of every question set and view a benchmark run used, so a
-    result can be tied to the exact version of the questions."""
-    import hashlib
-
-    def digest(obj: Any) -> str:
-        data = json.dumps(obj, sort_keys=True, ensure_ascii=False).encode()
-        return hashlib.sha256(data).hexdigest()[:16]
-
-    by_id = {str(q.get("id")): q for q in questions}
-    out: dict[str, Any] = {}
-    for check in checks:
-        qid = bench["checks"][check]["question_set"]
-        qset = by_id.get(qid)
-        if qset is None:
-            continue
-        clean = {k: v for k, v in qset.items() if k != "__file__"}
-        views = {}
-        for sub in qset.get("questions", []):
-            vid = sub.get("view")
-            path = views_dir / f"{vid}.json"
-            if vid and path.exists():
-                views[vid] = digest(json.loads(path.read_text(encoding="utf-8")))
-        out[qid] = {"file": qset.get("__file__"), "sha256": digest(clean), "views": views}
-    return out
 
 
 def main(argv: list[str]) -> int:
@@ -290,13 +252,22 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--decider-model", default="strands-decider-2B-qwen3.5-v1-2610")
     parser.add_argument("--decider-backend", default="systemone")
     parser.add_argument("--decider-timeout", type=float, default=120.0)
+    parser.add_argument("--tag", default=None,
+                        help="Use the test variants test-<tag>-*.json instead of the released files")
     parser.add_argument("--json", action="store_true", help="Print the report as JSON")
     args = parser.parse_args(argv)
 
     bench = load_benchmark(Path(args.benchmark))
     cases = collect_cases(bench, args.check)
-    views, view_warnings = _load_views(Path(args.views_dir))
-    questions, question_warnings = _load_questions(Path(args.questions_dir))
+    from .corpus import TagError, validate_tag
+
+    try:
+        validate_tag(args.tag, Path(args.questions_dir), Path(args.views_dir))
+    except TagError as ex:
+        print(f"aaslint bench: {ex}", file=sys.stderr)
+        return 2
+    views, view_warnings = _load_views(Path(args.views_dir), args.tag)
+    questions, question_warnings = _load_questions(Path(args.questions_dir), args.tag)
     warnings = view_warnings + question_warnings
     from .versioning import corpus_version
 
@@ -330,24 +301,35 @@ def main(argv: list[str]) -> int:
         print("no --decider-url given: no decider calls, no metrics")
         return 1 if problems else 0
 
+    from .versioning import run_identity
+
     rep = report(cases, bench)
+    now = datetime.now()
+    used_ids = {bench["checks"][c]["question_set"] for c in dict.fromkeys(x.check for x in cases)}
+    identity = run_identity([q for q in questions if str(q.get("id")) in used_ids], views,
+                            args.tag, Path(args.questions_dir), Path(args.views_dir))
+    run_id = f"bench-{now:%Y%m%d-%H%M%S}" + (f"-{args.tag}" if args.tag else "")
+    decider_info = {"backend": args.decider_backend, "url": args.decider_url,
+                    "model": args.decider_model}
     meta = {
-        "created": datetime.now().isoformat(timespec="seconds"),
+        "run": {"id": run_id, "kind": "bench", "created": now.isoformat(timespec="seconds"),
+                **identity, "decider": decider_info, "input": args.benchmark,
+                "benchmark_role": bench["role"]},
+        "created": now.isoformat(timespec="seconds"),
         "benchmark_file": args.benchmark,
+        "benchmark_role": bench["role"],
         "corpus_version": corpus["version"],
         "corpus": corpus,
-        "git": _git_state(),
-        "question_sets": _fingerprints(bench, questions,
-                                       list(dict.fromkeys(c.check for c in cases)),
-                                       Path(args.views_dir)),
-        "decider": {"backend": args.decider_backend, "url": args.decider_url,
-                    "model": args.decider_model},
+        "git": identity["git"],
+        "question_sets": identity["fingerprints"],
+        "decider": decider_info,
     }
-    run_dir = Path(args.runs_dir) / f"bench-{datetime.now():%Y%m%d-%H%M%S}"
+    run_dir = Path(args.runs_dir) / run_id
     run_dir.mkdir(parents=True, exist_ok=False)
     _write(run_dir, cases, rep, meta, warnings)
 
     rep["corpus_version"] = corpus["version"]
+    rep["corpus_id"] = identity["corpus_id"]
     if args.json:
         print(json.dumps({**meta, "warnings": warnings, **rep}, indent=2, ensure_ascii=False))
     else:

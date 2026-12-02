@@ -1,6 +1,7 @@
 {
   "id": "aas-smt-semantic-quality",
   "description": "Otto et al., Semantic Quality of AAS Submodel Templates (Zenodo 10.5281/zenodo.19114979). Folder name = ground truth.",
+  "role": "test",
   "root": "../data/aas-smt-semantic-quality/experiment_data",
   "positive": "unexpected",
   "negative": "expected",

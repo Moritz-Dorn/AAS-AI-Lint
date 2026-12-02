@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 from .model import AasModel, ElementNode, ElementNotFound
-from .views import ViewError, build_view, load_view, type_matches
+from .views import ViewError, build_view, type_matches
 
 
 def _walk(node: ElementNode):
@@ -31,6 +31,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("view", nargs="?", help="View id (file name in --views-dir without .json)")
     parser.add_argument("--views-dir", default="views")
     parser.add_argument("--lang", default="en", help="Preferred language for descriptions")
+    parser.add_argument("--tag", default=None,
+                        help="Use the test variant files test-<tag>-*.json")
     args = parser.parse_args(argv)
 
     model = AasModel.load(args.aas_file, lang=args.lang)
@@ -47,13 +49,15 @@ def main(argv: list[str]) -> int:
         print(f"aaslint view: {ex}", file=sys.stderr)
         return 2
 
-    views = {}
-    for path in sorted(Path(args.views_dir).glob("*.json")):
-        try:
-            view = load_view(path)
-        except ViewError:
-            continue
-        views[view.id] = view
+    from .cli import _load_views
+    from .corpus import TagError, validate_tag
+
+    try:
+        validate_tag(args.tag, Path(args.views_dir), Path("questions"))
+    except TagError as ex:
+        print(f"aaslint view: {ex}", file=sys.stderr)
+        return 2
+    views, _ = _load_views(Path(args.views_dir), args.tag)
 
     if args.view is None:
         usable = [v for v in views.values() if type_matches(node.model_type, v.elementtype)]
@@ -74,5 +78,7 @@ def main(argv: list[str]) -> int:
     except ViewError as ex:
         print(f"aaslint view: {ex}", file=sys.stderr)
         return 2
+    if view.source and view.source != f"{view.id}.json":
+        print(f"(view loaded from {view.source})", file=sys.stderr)
     print(json.dumps(state, indent=2, ensure_ascii=False))
     return 0

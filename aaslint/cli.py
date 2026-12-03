@@ -300,11 +300,22 @@ def _evaluate_activations(question_runs: list[QuestionRun]) -> None:
             qrun.activation_error = str(ex)
 
 
-def _ask_decider(decider: Decider, question_runs: list[QuestionRun]) -> list[str]:
-    """One isolated decider call per subquestion; failures are recorded, not raised."""
+def _ask_decider(decider: Decider, question_runs: list[QuestionRun],
+                 progress: bool = False) -> list[str]:
+    """One isolated decider call per subquestion; failures are recorded, not raised.
+
+    With ``progress`` one line ``[i/n] <question set> <candidate> #<id>`` per
+    call goes to stderr before the call.
+    """
     warnings: list[str] = []
+    total = sum(len(q.subquestions) for q in question_runs)
+    done = 0
     for qrun in question_runs:
         for sq in qrun.subquestions:
+            done += 1
+            if progress:
+                print(f"[{done}/{total}] {qrun.question_set_id} {qrun.candidate_id} "
+                      f"#{sq.subquestion_id}", file=sys.stderr, flush=True)
             try:
                 sq.answer = decider.ask(sq.state, sq.question_name, sq.question)
             except DeciderUnavailable:
@@ -523,6 +534,10 @@ def _print_default_report(
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else list(argv)
+    if argv[:1] == ["decider-check"]:
+        from .decidercheck import main as decider_check_main
+
+        return decider_check_main(argv[1:])
     if argv[:1] == ["gui"]:
         from .gui.server import main as gui_main
 
@@ -588,6 +603,11 @@ def main(argv: list[str] | None = None) -> int:
         "--run",
         action="store_true",
         help="Verbose mode: write run artifacts under runs/<run_id>/...",
+    )
+    parser.add_argument(
+        "--progress",
+        action="store_true",
+        help="Print one line [i/n] per decider call to stderr",
     )
 
     parser.add_argument(
@@ -685,7 +705,7 @@ def main(argv: list[str] | None = None) -> int:
             timeout=args.decider_timeout,
         )
         try:
-            warnings += _ask_decider(decider, question_runs)
+            warnings += _ask_decider(decider, question_runs, args.progress)
             _evaluate_activations(question_runs)
         except DeciderUnavailable as ex:
             print(

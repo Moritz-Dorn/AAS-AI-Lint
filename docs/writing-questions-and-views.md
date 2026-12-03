@@ -57,6 +57,10 @@ expensive:
 | 5. run all candidates and keep the result | `aaslint model.json --question-set <id> --decider-url ... --run` | yes |
 | 6. tune the formula on the stored answers | `aaslint rescore runs/<run-id> --table --activation "..."` | no |
 
+Every step can also be done in the web interface (`aaslint gui`, see
+[gui.md](gui.md)). Tab *Modell* covers steps 1 and 2, *Fragen & Views* covers
+step 0 and step 3, *Run starten* covers steps 4 and 5, and *Runs* covers step 6.
+
 ```bash
 # 1. which elements are there?
 aaslint view model.json

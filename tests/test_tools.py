@@ -25,7 +25,7 @@ MODEL = {
 def repo(tmp_path):
     """Copy of the real questions/, views/ and schemas/ plus a tiny model."""
     for d in ("questions", "views", "schemas"):
-        shutil.copytree(ROOT / d, tmp_path / d)
+        shutil.copytree(ROOT / d, tmp_path / d, ignore=shutil.ignore_patterns("test-*"))
     (tmp_path / "model.json").write_text(json.dumps(MODEL), encoding="utf-8")
     return tmp_path
 
@@ -120,6 +120,24 @@ def test_view_lists_elements_views_and_renders(repo, capsys, monkeypatch):
     assert main(["view", "model.json", "Sm.A", "nope"]) == 2
 
 
+def test_view_json(repo, capsys, monkeypatch):
+    monkeypatch.chdir(repo)
+    assert main(["view", "model.json", "--json"]) == 0
+    elements = json.loads(capsys.readouterr().out)["elements"]
+    assert {"path": "Sm.A", "model_type": "SubmodelElementCollection",
+            "id_short": "A", "semantic_id": None} in elements
+
+    assert main(["view", "model.json", "Sm.A", "--json"]) == 0
+    res = json.loads(capsys.readouterr().out)
+    assert res["element"]["path"] == "Sm.A"
+    assert "id-description" in {v["id"] for v in res["views"]}
+
+    assert main(["view", "model.json", "Sm.A", "id-description", "--json"]) == 0
+    res = json.loads(capsys.readouterr().out)
+    assert res["view"] == "id-description" and res["source"] == "id-description.json"
+    assert res["state"]["element"]["path"] == "Sm.A"
+
+
 def test_lint_filters_question_set_and_candidate(repo, capsys, monkeypatch):
     monkeypatch.chdir(repo)
     assert main(["model.json", "--candidate", "*.B"]) == 0
@@ -184,7 +202,7 @@ def test_concept_description_field(tmp_path):
 
 def test_requires_filters_candidates(tmp_path, capsys, monkeypatch):
     for d in ("questions", "views", "schemas"):
-        shutil.copytree(ROOT / d, tmp_path / d)
+        shutil.copytree(ROOT / d, tmp_path / d, ignore=shutil.ignore_patterns("test-*"))
     (tmp_path / "m.json").write_text(json.dumps(CD_MODEL), encoding="utf-8")
     monkeypatch.chdir(tmp_path)
     assert main(["m.json", "--question-set", "semantic.concept-description-to-unit"]) == 0

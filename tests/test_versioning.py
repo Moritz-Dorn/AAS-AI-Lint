@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 @pytest.fixture
 def repo(tmp_path, monkeypatch):
     for d in ("questions", "views", "schemas"):
-        shutil.copytree(ROOT / d, tmp_path / d)
+        shutil.copytree(ROOT / d, tmp_path / d, ignore=shutil.ignore_patterns("test-*"))
     (tmp_path / "model.json").write_text(json.dumps({"submodels": [{
         "modelType": "Submodel", "id": "urn:sm", "idShort": "Sm",
         "submodelElements": [{"modelType": "SubmodelElementCollection", "idShort": "A",

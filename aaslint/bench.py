@@ -129,7 +129,7 @@ def run_cases(
             continue
         if decider is not None:
             print(f"[{i}/{len(cases)}] {case.check}/{case.label}/{case.name}",
-                  file=sys.stderr)
+                  file=sys.stderr, flush=True)
             warnings += _ask_decider(decider, qruns)
             _evaluate_activations(qruns)
             scores = [q.activation_result["value"] for q in qruns

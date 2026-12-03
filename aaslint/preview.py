@@ -3,6 +3,8 @@
     aaslint view model.json                      # list all elements (path, type)
     aaslint view model.json Sm.Coll              # list views that apply to it
     aaslint view model.json Sm.Coll my-view      # render my-view for Sm.Coll
+
+``--json`` prints the same information as JSON (used by ``aaslint gui``).
 """
 from __future__ import annotations
 
@@ -21,6 +23,11 @@ def _walk(node: ElementNode):
         yield from _walk(child)
 
 
+def _element(node: ElementNode) -> dict:
+    return {"path": node.path, "model_type": node.model_type,
+            "id_short": node.raw.get("idShort"), "semantic_id": node.get("semanticId")}
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(
         prog="aaslint view",
@@ -33,14 +40,19 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--lang", default="en", help="Preferred language for descriptions")
     parser.add_argument("--tag", default=None,
                         help="Use the test variant files test-<tag>-*.json")
+    parser.add_argument("--json", action="store_true", help="Print JSON instead of text")
     args = parser.parse_args(argv)
 
     model = AasModel.load(args.aas_file, lang=args.lang)
 
     if args.element is None:
-        for sm in model.submodels:
-            for node in _walk(sm):
-                print(f"{node.model_type:28s} {node.path}")
+        nodes = [node for sm in model.submodels for node in _walk(sm)]
+        if args.json:
+            print(json.dumps({"file": args.aas_file, "elements": [_element(n) for n in nodes]},
+                             indent=2, ensure_ascii=False))
+            return 0
+        for node in nodes:
+            print(f"{node.model_type:28s} {node.path}")
         return 0
 
     try:
@@ -61,6 +73,11 @@ def main(argv: list[str]) -> int:
 
     if args.view is None:
         usable = [v for v in views.values() if type_matches(node.model_type, v.elementtype)]
+        if args.json:
+            print(json.dumps({"element": _element(node), "views": [
+                {"id": v.id, "title": v.title, "elementtype": v.elementtype,
+                 "source": v.source} for v in usable]}, indent=2, ensure_ascii=False))
+            return 0
         print(f"{node.path} ({node.model_type}); applicable views:")
         for v in usable:
             print(f"  {v.id:36s} {v.title}")
@@ -78,6 +95,10 @@ def main(argv: list[str]) -> int:
     except ViewError as ex:
         print(f"aaslint view: {ex}", file=sys.stderr)
         return 2
+    if args.json:
+        print(json.dumps({"element": _element(node), "view": view.id, "source": view.source,
+                          "state": state}, indent=2, ensure_ascii=False))
+        return 0
     if view.source and view.source != f"{view.id}.json":
         print(f"(view loaded from {view.source})", file=sys.stderr)
     print(json.dumps(state, indent=2, ensure_ascii=False))

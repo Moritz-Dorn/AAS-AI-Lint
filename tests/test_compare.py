@@ -35,7 +35,7 @@ class _Wording:
 @pytest.fixture
 def repo(tmp_path, monkeypatch):
     for d in ("questions", "views", "schemas"):
-        shutil.copytree(ROOT / d, tmp_path / d)
+        shutil.copytree(ROOT / d, tmp_path / d, ignore=shutil.ignore_patterns("test-*"))
     (tmp_path / "model.json").write_text(json.dumps(MODEL), encoding="utf-8")
     doc = json.loads((tmp_path / "questions" / "enum.json").read_text(encoding="utf-8"))
     doc["questions"][0]["question"]["childrenarealternatives"]["instructions"] = "Reworded?"

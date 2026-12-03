@@ -17,7 +17,7 @@ MODEL = {"submodels": [{
 @pytest.fixture
 def repo(tmp_path, monkeypatch):
     for d in ("questions", "views", "schemas"):
-        shutil.copytree(ROOT / d, tmp_path / d)
+        shutil.copytree(ROOT / d, tmp_path / d, ignore=shutil.ignore_patterns("test-*"))
     (tmp_path / "model.json").write_text(json.dumps(MODEL), encoding="utf-8")
     monkeypatch.chdir(tmp_path)
     return tmp_path

@@ -67,7 +67,7 @@ def _case(root, label, name, id_short):
 @pytest.fixture
 def bench_repo(tmp_path, monkeypatch):
     for d in ("questions", "views"):
-        shutil.copytree(ROOT / d, tmp_path / d)
+        shutil.copytree(ROOT / d, tmp_path / d, ignore=shutil.ignore_patterns("test-*"))
     data = tmp_path / "data"
     _case(data, "unexpected", "inversion_a", "BAD_min_voltage")
     _case(data, "unexpected", "inversion_b", "BAD_other")

@@ -72,3 +72,32 @@ def test_custom_backend():
 
     register_backend("fixed", Fixed)
     assert create_decider("fixed", value=0.3).ask("s", "q", {}).value == 0.3
+
+
+def test_decider_check(capsys):
+    from aaslint.decidercheck import main as check_main
+
+    class Probe:
+        def __init__(self, **kwargs):
+            pass
+
+        def ask(self, state, name, question):
+            assert question["type"] == "noul" and name == "is_temperature"
+            return Answer("noul", 0.9, model="probe-model")
+
+        def close(self):
+            pass
+
+    register_backend("probe", Probe)
+    assert check_main(["--decider-backend", "probe", "--json"]) == 0
+    res = json.loads(capsys.readouterr().out)
+    assert res["ok"] and res["answer"] == {"type": "noul", "value": 0.9, "model": "probe-model"}
+
+
+def test_decider_check_unreachable(capsys):
+    from aaslint.decidercheck import main as check_main
+
+    assert check_main(["--decider-url", "http://127.0.0.1:9", "--decider-timeout", "2",
+                       "--json"]) == 2
+    res = json.loads(capsys.readouterr().out)
+    assert not res["ok"] and res["unreachable"]

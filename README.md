@@ -17,6 +17,7 @@ that says how likely the error is.
 | [questions.md](questions.md) | the question sets: which modeling errors they find and what each subquestion asks |
 | [eval_dataset.md](eval_dataset.md) | the labelled evaluation dataset, the benchmark rules and the results |
 | [docs/writing-questions-and-views.md](docs/writing-questions-and-views.md) | how to write your own questions and views |
+| [docs/gui.md](docs/gui.md) | the local web interface (`aaslint gui`) |
 
 ## Architecture
 
@@ -121,7 +122,8 @@ Commands at a glance:
 | `aaslint bench benchmarks/<name>.json` | apply the question sets to a labelled dataset and report metrics | with `--decider-url` |
 | `aaslint runs` | list stored runs with tag, questions/views id and decider | no |
 | `aaslint compare RUN_A RUN_B` | what changed between two runs and how the scores moved | no |
-| `aaslint gui [--port 8765] [--open]` | local web interface on 127.0.0.1 (work in progress: run list so far) | – |
+| `aaslint gui [--port 8765] [--open]` | local web interface on 127.0.0.1 for all of the above, see [docs/gui.md](docs/gui.md) | for runs |
+| `aaslint decider-check` | ask the decider one probe question: reachable, which model, how fast | yes |
 | `aaslint set-version X.Y.Z` | **release pipelines only:** set the shared version header of all questions and views | no |
 
 All questions and views share **one version**, written as `"version"` header in

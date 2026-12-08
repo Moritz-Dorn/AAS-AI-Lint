@@ -27,7 +27,8 @@ export default {
           Wer einen braucht, setzt <span class="mono">TYPESAFE_API_KEY</span> in der Umgebung, bevor
           <span class="mono">aaslint gui</span> startet.</p>
         <p>Lokaler strands-Decider auf der CPU (siehe README, Abschnitt Decider):</p>
-        <pre class="mono">strands-decider serve StrandsAgents/strands-decider-2B-qwen3.5-v1-2610 --port 8000 --device cpu --no-warmup</pre>
+        <pre class="mono">strands-decider serve StrandsAgents/strands-decider-2B-qwen3.5-v1-2610 --port 8000 --device cpu --no-warmup --strict-window</pre>
+        <p><span class="mono">--strict-window</span> lehnt zu lange States mit HTTP 422 ab, statt sie still zu kürzen.</p>
         <p>„Verbindung testen“ stellt eine feste Ja/Nein-Probefrage
           (<span class="mono">aaslint decider-check</span>) und zeigt Antwort und Dauer.</p>
       </div>`;

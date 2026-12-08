@@ -178,11 +178,15 @@ The decider is always a server the linter talks to over HTTP. Without
 
 Local [strands-decider](https://github.com/strands-labs/strands-decider)
 (the 2B model needs about 7 GB of RAM on CPU, where it runs in float32;
-`--no-warmup` makes the server start faster):
+`--no-warmup` makes the server start faster). Always start it with
+`--strict-window`: a state that does not fit into the model's context window is
+then refused with HTTP 422 instead of being truncated without notice. The
+refusal is recorded as an error for that subquestion, so a run never scores an
+answer to a state the decider did not see in full.
 
 ```bash
 pip install "strands-decider[cpu]"
-strands-decider serve StrandsAgents/strands-decider-2B-qwen3.5-v1-2610 --port 8000 --device cpu --no-warmup
+strands-decider serve StrandsAgents/strands-decider-2B-qwen3.5-v1-2610 --port 8000 --device cpu --no-warmup --strict-window
 
 aaslint path/to/model.json --decider-url http://localhost:8000
 ```

@@ -171,10 +171,25 @@ question set is not changed in response to it.
 
 ## Notes on the labels
 
-- In `description_to_id_short`, the folder `unexpected/` contains
-  `paraphrase_synonymy` and `expected/` contains `semantic_inversion`; in
-  `concept_description_to_description` `paraphrase_synonymy` is `expected`.
-  The question sets treat paraphrases and synonyms as *not* an error, following
-  the error definitions. Whether the source paper intends a paraphrased
-  idShort to be an error is still to be checked against the paper; if so, the
-  question should be corrected from the definition, not from results.
+- The label `expected`/`unexpected` fits the content of every case checked
+  so far. Paraphrases and synonyms are labelled correct, inversions are
+  labelled errors, in all three text checks. This agrees with the question
+  sets, which treat paraphrases and synonyms as *not* an error.
+- The category name (the folder name below `expected/` or `unexpected/`) does
+  not always describe the content. In `description_to_id_short` and
+  `description_to_display_name` the names `paraphrase_synonymy` and
+  `semantic_inversion` are swapped:
+
+  | folder | idShort / displayName | description | content |
+  | --- | --- | --- | --- |
+  | `expected/semantic_inversion` | `allowed_voltage` / "Allowed voltage" | "Permitted voltage" | synonym, correct |
+  | `unexpected/semantic_inversion` | `maximum_voltage` / "Maximum voltage" | "Permitted voltage" | different concept, error |
+  | `unexpected/paraphrase_synonymy` | `end_time` / "End time" | "Start time" | inversion, error |
+  | `expected/no_paraphrase_synonymy` | `beginning_time` / "Beginning time" | "Start time" | synonym, correct |
+
+  In `concept_description_to_description` the names fit the content
+  (`expected/paraphrase_synonymy`: "beginning time" vs. "start time").
+- Consequence: scores and metrics per check are not affected, because they use
+  only the label. The per-category tables of the two name checks must be read
+  by content: a hit in `unexpected/paraphrase_synonymy` is a detected
+  inversion, not a flagged paraphrase.

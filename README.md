@@ -101,14 +101,21 @@ score so intermediate results stay traceable. The full reference is in
 - Parse/verification issues do not stop navigation or view rendering.
 - If `aas-core3.1` is unavailable, the model still loads and records a warning.
 
-## Usage
+## Installation
 
-Install (Python ≥ 3.11):
+Linter and local decider go into one virtual environment (Python ≥ 3.11):
 
 ```bash
-python -m venv .venv && . .venv/bin/activate
-pip install -e .
+python -m venv .venv
+. .venv/bin/activate              # Windows: .venv\Scripts\activate
+pip install -e .                  # the linter, provides the `aaslint` command
+pip install "strands-decider[cpu]"  # optional: local decider, see below
 ```
+
+The decider is only needed on the machine that runs it. A linter that talks to
+a decider on another machine or to TypeSafe needs only `pip install -e .`.
+
+## Usage
 
 Commands at a glance:
 
@@ -177,7 +184,8 @@ The decider is always a server the linter talks to over HTTP. Without
 `--decider-url` no decider is called and the answers stay `null`.
 
 Local [strands-decider](https://github.com/strands-labs/strands-decider)
-(the 2B model needs about 7 GB of RAM on CPU, where it runs in float32;
+(installed as in [Installation](#installation); the 2B model needs about 7 GB
+of RAM on CPU, where it runs in float32;
 `--no-warmup` makes the server start faster). Always start it with
 `--strict-window`: a state that does not fit into the model's context window is
 then refused with HTTP 422 instead of being truncated without notice. The
@@ -185,7 +193,6 @@ refusal is recorded as an error for that subquestion, so a run never scores an
 answer to a state the decider did not see in full.
 
 ```bash
-pip install "strands-decider[cpu]"
 strands-decider serve StrandsAgents/strands-decider-2B-qwen3.5-v1-2610 --port 8000 --device cpu --no-warmup --strict-window
 
 aaslint path/to/model.json --decider-url http://localhost:8000
